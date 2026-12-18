@@ -1,0 +1,93 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body, #root { height: 100%; margin: 0; overflow: hidden; }
+body {
+  font-family: 'Chakra Petch', 'Noto Sans Thai', sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  background: #080d1a;
+}
+canvas { image-rendering: pixelated; display: block; }
+
+/* ซ่อนแถบ scroll ทุกเมนู แต่ยังเลื่อนขึ้นลงได้ปกติ */
+* { scrollbar-width: none; -ms-overflow-style: none; }
+*::-webkit-scrollbar { display: none; }
+
+/* ============ Knight-Era Pixel RPG Window Skin ============ */
+.ro-window {
+  background: linear-gradient(180deg, #16233d 0%, #0e172b 100%);
+  border: 2px solid #b48a3e;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px #2b3f6b, 0 2px 0 rgba(0, 0, 0, 0.65);
+  color: #e2e8f0;
+}
+.ro-title {
+  background: linear-gradient(180deg, #243963 0%, #15223d 100%);
+  color: #f6d365;
+  font-weight: 700;
+  font-size: 11px;
+  line-height: 1;
+  padding: 4px 8px;
+  text-shadow: 0 1px 0 #090e1a;
+  border-bottom: 1px solid #b48a3e;
+  letter-spacing: 0.02em;
+}
+.ro-inset {
+  background: #0b1222;
+  border: 1px solid #354a78;
+  box-shadow: inset 1px 1px 0 #060a14;
+  border-radius: 2px;
+}
+.ro-menu-btn {
+  background: linear-gradient(180deg, #263a66 0%, #192847 100%);
+  border: 1px solid #5b73a8;
+  border-radius: 2px;
+  color: #eef2ff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+.ro-menu-btn.active {
+  background: linear-gradient(180deg, #f6d365 0%, #d99b26 100%);
+  border-color: #fde047;
+  color: #2a1600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+/* คุมโทนสีให้ทุกพาเนลเป็นธีมอัศวินพิกเซลเดียวกัน */
+.ro-skin .text-slate-100 { color: #f1f5f9; }
+.ro-skin .text-slate-200 { color: #e2e8f0; }
+.ro-skin .text-white { color: #ffffff; }
+.ro-skin .text-slate-300 { color: #cbd5e1; }
+.ro-skin .text-slate-400 { color: #94a3b8; }
+.ro-skin .text-slate-500 { color: #64748b; }
+.ro-skin .text-amber-200 { color: #fde68a; }
+.ro-skin .text-amber-300 { color: #fcd34d; }
+.ro-skin .text-sky-300 { color: #7dd3fc; }
+.ro-skin .text-yellow-300 { color: #fde047; }
+.ro-skin .text-rose-300 { color: #fda4af; }
+.ro-skin .text-teal-300 { color: #5eead4; }
+.ro-skin .text-emerald-300 { color: #6ee7b7; }
+.ro-skin .text-pink-300 { color: #f9a8d4; }
+.ro-skin .text-lime-300 { color: #bef264; }
+.ro-skin .text-cyan-300 { color: #67e8f9; }
+.ro-skin .text-red-400 { color: #f87171; }
+
+.ro-skin .bg-blue-950\/30, .ro-skin .bg-blue-950\/40, .ro-skin .bg-blue-950\/50, .ro-skin .bg-blue-950\/60 {
+  background: rgba(11, 18, 34, 0.78);
+  border-color: #354a78;
+}
+.ro-skin .bg-blue-900\/50, .ro-skin .bg-blue-900\/60 { background: transparent; }
+.ro-skin .bg-blue-900\/80 { background: linear-gradient(180deg, #1d2e52 0%, #121d36 100%); }
+.ro-skin .bg-slate-950\/60 { background: #0a101f; }
+.ro-skin .border-slate-600, .ro-skin .border-slate-600\/70, .ro-skin .border-slate-700, .ro-skin .border-slate-700\/80 {
+  border-color: #354a78;
+}
+.ro-skin .border-amber-400\/40, .ro-skin .border-amber-400\/60, .ro-skin .border-amber-400\/70, .ro-skin .border-amber-400\/80 {
+  border-color: #b48a3e;
+}
+
+.ro-skin .bg-emerald-600, .ro-skin .bg-red-700, .ro-skin .bg-red-600,
+.ro-skin .bg-slate-600, .ro-skin .bg-slate-700 { color: #ffffff; }
+.ro-skin .bg-emerald-500 { color: #04260f; }
+.ro-skin .bg-amber-500 { color: #2a1600; }
