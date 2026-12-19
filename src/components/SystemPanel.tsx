@@ -114,7 +114,13 @@ export function SystemPanel() {
         <div className="leading-tight">
           <div>เซฟเกม (อัตโนมัติทุก 10 วินาที)</div>
           <div className={`text-[10px] ${saveFailed ? 'text-red-400' : 'text-slate-300'}`}>
-            {saveFailed ? 'เซฟล้มเหลว! พื้นที่เก็บข้อมูลเต็มหรือถูกปิด' : lastSavedAt ? `เซฟล่าสุด ${new Date(lastSavedAt).toLocaleTimeString('th-TH')}` : 'ยังไม่ได้เซฟในรอบนี้'}
+            {saveFailed
+              ? authUser
+                ? `ซิงค์เซิร์ฟเวอร์ล้มเหลว${cloudSyncError ? `: ${cloudSyncError}` : ''}`
+                : 'เซฟล้มเหลว! พื้นที่เก็บข้อมูลเต็มหรือถูกปิด'
+              : lastSavedAt
+                ? `เซฟล่าสุด ${new Date(lastSavedAt).toLocaleTimeString('th-TH')}`
+                : 'ยังไม่ได้เซฟในรอบนี้'}
           </div>
         </div>
         <button onClick={saveNow} className="shrink-0 rounded bg-emerald-600 px-3 py-1 font-semibold active:scale-95">เซฟเลย</button>

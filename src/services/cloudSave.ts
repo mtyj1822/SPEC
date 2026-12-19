@@ -37,7 +37,17 @@ export async function upsertCloudSave(userId: string, saveData: SaveData): Promi
       { onConflict: 'user_id' },
     );
 
-  if (error) return { ok: false, error: error.message };
+  if (error) {
+    let detail = error.message;
+    try {
+      const ctx = (error as { context?: Response }).context;
+      if (ctx && typeof ctx.json === 'function') {
+        const j = await ctx.json();
+        if (j?.error) detail = `${ctx.status}: ${j.error}`;
+      }
+    } catch { /* ignore */ }
+    return { ok: false, error: detail };
+  }
   return { ok: true, error: null };
 }
 
@@ -104,7 +114,17 @@ export async function invokeGameAction(
   const { data, error } = await supabase.functions.invoke('game-action', {
     body: { action, ...(payload ?? {}) },
   });
-  if (error) return { ok: false, error: error.message };
+  if (error) {
+    let detail = error.message;
+    try {
+      const ctx = (error as { context?: Response }).context;
+      if (ctx && typeof ctx.json === 'function') {
+        const j = await ctx.json();
+        if (j?.error) detail = `${ctx.status}: ${j.error}`;
+      }
+    } catch { /* ignore */ }
+    return { ok: false, error: detail };
+  }
   if (!data?.ok) return { ok: false, error: data?.error ?? 'Action failed' };
   if (data.saveData) {
     const migrated = migrateSave(data.saveData);
