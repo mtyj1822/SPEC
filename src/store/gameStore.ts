@@ -1,16 +1,16 @@
 import { create } from 'zustand';
 import '../data/dataRegistry';
 import { BALANCE } from '../data/balance';
-import { createEquipInstance, EQUIPMENT_IDS, type EquipInstance, type EquipSlot } from '../data/equipment';
+import { createEquipInstance, createSlotEnhanceLevels, EQUIPMENT_IDS, type EquipInstance, type EquipSlot } from '../data/equipment';
 import { MATERIAL_IDS } from '../data/materials';
 import { ALL_SKILL_IDS, SKILLS, type AnySkillId, type SkillId } from '../data/skills';
-import { derive, allocateStat, castSkill, challengeBoss as engineChallengeBoss, createBattle, createHero, createMonsterKills, createProgress, createSettings, equipItem as engineEquipItem, getFreeBagSlots, grantOfflineRewards, moveSkillPriority as engineMoveSkillPriority, pushLog, reorderSkillSlot as engineReorderSkillSlot, resetSkills as engineResetSkills, salvageItem as engineSalvageItem, salvageItemsByRarity as engineSalvageItemsByRarity, selectFloor as engineSelectFloor, sellItem as engineSellItem, sellItemsByRarity as engineSellItemsByRarity, sellMaterial as engineSellMaterial, setEquippedSkillSlot as engineSetSkillSlot, startFloor, step, syncUnlockedSkills, unequipItem as engineUnequipItem, upgradeSkill as engineUpgradeSkill, type Battle, type BattleLog, type Hero, type Phase, type Progress, type Settings, type World } from '../game/battleEngine';
+import { craftItem as engineCraftItem, derive, allocateStat, castSkill, challengeBoss as engineChallengeBoss, createBattle, createHero, createMonsterKills, createProgress, createSettings, equipItem as engineEquipItem, getFreeBagSlots, grantOfflineRewards, moveSkillPriority as engineMoveSkillPriority, pushLog, reorderSkillSlot as engineReorderSkillSlot, resetSkills as engineResetSkills, salvageItem as engineSalvageItem, salvageItemsByRarity as engineSalvageItemsByRarity, selectFloor as engineSelectFloor, sellItem as engineSellItem, sellItemsByRarity as engineSellItemsByRarity, sellMaterial as engineSellMaterial, setEquippedSkillSlot as engineSetSkillSlot, startFloor, step, syncUnlockedSkills, transferAffix as engineTransferAffix, unequipItem as engineUnequipItem, upgradeSkill as engineUpgradeSkill, type Battle, type BattleLog, type Hero, type Phase, type Progress, type Settings, type World } from '../game/battleEngine';
 import type { Rarity } from '../data/equipment';
 import type { MaterialId } from '../data/materials';
 import type { StatKey } from '../data/stats';
 import { backupRaw, loadGame, saveGame, SAVE_KEY, type OfflineSession, type SaveData } from '../utils/saveManager';
 import { calculateOfflineRewards, type OfflineReward } from '../utils/offlineCalculator';
-import { attemptEnhance, attemptRefine } from '../utils/upgradeEngine';
+import { attemptEnhance, attemptRefine, attemptSlotEnhance } from '../utils/upgradeEngine';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { fetchCloudSave, fetchUserEntitlements, invokeGameAction, invokeServerOfflineClaim, invokeServerUpgradeRoll } from '../services/cloudSave';
 
@@ -46,6 +46,7 @@ interface GameState {
   skillTreeOpen: boolean;
   dashboardOpen: boolean;
   leaderboardOpen: boolean;
+  craftingOpen: boolean;
   saveBlocked: { reason: string; raw: string } | null;
   lastSavedAt: number | null;
   saveFailed: boolean;
@@ -79,7 +80,10 @@ interface GameState {
   upgradeSkill: (id: AnySkillId) => boolean;
   resetSkills: () => boolean;
   enhanceGear: (target: GearTarget) => Promise<{ executed: boolean; success: boolean; logText: string }>;
+  enhanceSlot: (slot: EquipSlot) => Promise<{ executed: boolean; success: boolean; newLevel: number; logText: string }>;
   refineGear: (target: GearTarget, useProtection: boolean) => Promise<{ executed: boolean; outcome: string; logText: string }>;
+  craftGear: (recipeId: string) => { ok: boolean; item?: EquipInstance; reason?: string };
+  transferGearAffix: (targetBagIdx: number, donorBagIdx: number) => Promise<{ ok: boolean; success: boolean; reason?: string; logText: string }>;
   debug: (action: 'quota' | 'points10' | 'points50' | 'resetStats' | 'level1' | 'level5' | 'unlockAll' | 'resources' | 'healFull' | 'offline30m' | 'starterGear') => void;
   setAutoSkill: (id: SkillId, v: boolean) => void;
   setSetting: <K extends keyof Settings>(k: K, v: Settings[K]) => void;
@@ -89,6 +93,7 @@ interface GameState {
   setSkillTreeOpen: (open: boolean) => void;
   setDashboardOpen: (open: boolean) => void;
   setLeaderboardOpen: (open: boolean) => void;
+  setCraftingOpen: (open: boolean) => void;
   refreshView: () => void;
   startOfflineFarm: (floor: number) => void;
   wakeFromOfflineFarm: () => void;
@@ -149,6 +154,7 @@ function initial(): {
     Object.assign(hero, d.hero, {
       stats: { ...hero.stats, ...d.hero.stats },
       equipped: { ...hero.equipped, ...(d.hero.equipped ?? {}) },
+      slotEnhanceLevels: { ...createSlotEnhanceLevels(), ...(d.hero.slotEnhanceLevels ?? {}) },
       inventory: Array.isArray(d.hero.inventory) ? [...d.hero.inventory] : [],
       materials: { ...hero.materials, ...(d.hero.materials ?? {}) },
       unlockedSkills: Array.isArray(d.hero.unlockedSkills) ? [...d.hero.unlockedSkills] : hero.unlockedSkills,
@@ -291,6 +297,7 @@ export const useGame = create<GameState>((set, get) => {
     skillTreeOpen: false,
     dashboardOpen: false,
     leaderboardOpen: false,
+    craftingOpen: false,
     saveBlocked: init.blocked,
     lastSavedAt: null,
     saveFailed: false,
@@ -525,6 +532,51 @@ export const useGame = create<GameState>((set, get) => {
       return ok;
     },
 
+    enhanceSlot: async (slot) => {
+      const pre = world();
+      const preLv = pre.hero.slotEnhanceLevels?.[slot] ?? 0;
+      let rollFn = rng;
+      if (get().authUser && supabase) {
+        const serverRoll = await invokeServerUpgradeRoll('enhance', `slot_${slot}_${preLv}`, false);
+        if (serverRoll !== null) rollFn = () => serverRoll;
+      }
+      const w = world();
+      const curLv = w.hero.slotEnhanceLevels?.[slot] ?? 0;
+      const res = attemptSlotEnhance(slot, curLv, w.hero.equipped[slot], w.hero.level, w.hero.materials, w.hero.zeny, rollFn);
+      if (!res.executed) return { executed: false, success: false, newLevel: curLv, logText: res.logText };
+      w.hero.materials = res.newMaterials;
+      w.hero.zeny = res.newZeny;
+      w.hero.slotEnhanceLevels = { ...(w.hero.slotEnhanceLevels ?? createSlotEnhanceLevels()), [slot]: res.newLevel };
+      const d = derive(w.hero, w.battle.berserkTimer > 0, w.battle.blessingTimer > 0);
+      w.hero.hp = Math.min(w.hero.hp, d.maxHp);
+      w.hero.mp = Math.min(w.hero.mp, d.maxMp);
+      pushLog(w, res.logText, res.success ? 'reward' : 'miss');
+      publish();
+      persist();
+      return { executed: true, success: res.success, newLevel: res.newLevel, logText: res.logText };
+    },
+
+    craftGear: (recipeId) => {
+      const w = world();
+      const res = engineCraftItem(w, recipeId, rng);
+      if (res.ok) { publish(); persist(); }
+      return res;
+    },
+
+    transferGearAffix: async (targetBagIdx, donorBagIdx) => {
+      const pre = world();
+      const tInst = pre.hero.inventory[targetBagIdx];
+      let rollFn = rng;
+      if (tInst && get().authUser && supabase) {
+        const serverRoll = await invokeServerUpgradeRoll('enhance', `transfer_${tInst.uid}`, false);
+        if (serverRoll !== null) rollFn = () => serverRoll;
+      }
+      const w = world();
+      const res = engineTransferAffix(w, targetBagIdx, donorBagIdx, rollFn);
+      if (res.ok) { publish(); persist(); }
+      return res;
+    },
+
     enhanceGear: async (target) => {
       const pre = world();
       const preInst: EquipInstance | null =
@@ -693,6 +745,7 @@ export const useGame = create<GameState>((set, get) => {
     setSkillTreeOpen: (open) => set({ skillTreeOpen: open }),
     setDashboardOpen: (open) => set({ dashboardOpen: open }),
     setLeaderboardOpen: (open) => set({ leaderboardOpen: open }),
+    setCraftingOpen: (open) => set({ craftingOpen: open }),
     refreshView: () => { publish(); },
 
     startOfflineFarm: (floor) => {

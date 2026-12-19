@@ -246,7 +246,7 @@ export function SystemPanel() {
               ⭐ เลเวล +5
             </button>
             <button type="button" onClick={() => debug('resources')} className="ro-menu-btn px-2 py-1 text-[11px] font-semibold active:scale-95">
-              💰 +1,000 Zeny / +20 ยา
+              💰 +1,000 Zold / +20 ยา
             </button>
             <button type="button" onClick={() => debug('healFull')} className="ro-menu-btn px-2 py-1 text-[11px] font-semibold active:scale-95">
               💚 ฟื้น HP/MP เต็ม

@@ -297,7 +297,7 @@ export function AdminDashboardModal() {
                   ['FLEE', monFlee, setMonFlee],
                   ['ตี(วิ)', monInterval, setMonInterval],
                   ['EXP', monExp, setMonExp],
-                  ['Zeny', monZeny, setMonZeny],
+                  ['Zold', monZeny, setMonZeny],
                 ].map(([label, val, setter]) => (
                   <label key={String(label)} className="space-y-0.5">
                     <span className="text-slate-300">{String(label)}</span>

@@ -10,7 +10,7 @@ export const STAT_INFO: Record<StatKey, { label: string; desc: string }> = {
   agi: { label: 'AGI', desc: 'ความเร็วโจมตี หลบหลีก' },
   vit: { label: 'VIT', desc: 'HP ป้องกัน ฟื้น HP' },
   int: { label: 'INT', desc: 'MP พลังเวท ฟื้น MP' },
-  dex: { label: 'DEX', desc: 'ยิงไกล แม่นยำ ลดคูลดาวน์' },
+  dex: { label: 'DEX', desc: 'แม่นยำ ลดคูลดาวน์' },
   luk: { label: 'LUK', desc: 'คริติคอล' },
 };
 
@@ -18,7 +18,6 @@ export interface Derived {
   maxHp: number;
   maxMp: number;
   atk: number;
-  ratk: number;
   matk: number;
   def: number;
   aspd: number;
@@ -37,6 +36,13 @@ export interface ExtraDerivedBonuses extends EquipBonuses {
   mpRegen?: number;
 }
 
+/** สูตรคำนวณค่าฐานอุปกรณ์หลัง Enhance + Refine: Final Base = Item Base * (1 + Enhance% + Refine%) */
+export function computeFinalEquipBase(itemBase: number, enhanceLevel: number, refineLevel: number): number {
+  const enhPct = Math.max(0, enhanceLevel) * 0.05;
+  const refPct = Math.max(0, refineLevel) * 0.08;
+  return Number((itemBase * (1 + enhPct + refPct)).toFixed(2));
+}
+
 export function deriveStats(L: number, s: Stats, bonus?: ExtraDerivedBonuses): Derived {
   const b = bonus ?? {};
   const baseMaxHp = 120 + 12 * (L - 1) + 10 * s.vit + (b.maxHp ?? 0);
@@ -44,7 +50,6 @@ export function deriveStats(L: number, s: Stats, bonus?: ExtraDerivedBonuses): D
     maxHp: Math.round(baseMaxHp * (1 + (b.maxHpPct ?? 0))),
     maxMp: 40 + 3 * (L - 1) + 5 * s.int + (b.maxMp ?? 0),
     atk: 10 + L + 1.6 * s.str + (b.atk ?? 0),
-    ratk: 10 + L + 2.2 * s.dex + 0.5 * s.agi + (b.ratk ?? 0),
     matk: 10 + L + 2.5 * s.int + (b.matk ?? 0),
     def: Math.floor(0.5 * s.vit + 0.3 * L) + (b.def ?? 0),
     aspd: Math.max(0.1, Math.min(2.5, 1 + 0.03 * s.agi) + (b.aspd ?? 0)),

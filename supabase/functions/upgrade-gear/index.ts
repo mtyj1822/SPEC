@@ -41,9 +41,10 @@ Deno.serve(async (req) => {
   crypto.getRandomValues(rollArr);
   const serverRoll = rollArr[0] / 0x100000000;
 
+  const isTransfer = String(slotOrUid).startsWith('transfer_');
   await supabase.from('action_logs').insert({
     user_id: userRes.user.id,
-    action_type: 'upgrade_gear',
+    action_type: isTransfer ? 'affix_transfer' : 'upgrade_gear',
     payload: {
       mode,
       slotOrUid,

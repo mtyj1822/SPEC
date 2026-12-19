@@ -16,7 +16,7 @@ interface LeaderboardRow {
 const TAB_CONFIG: { id: BoardTab; label: string; icon: string }[] = [
   { id: 'floor', label: 'ลำดับด่าน', icon: '🏔️' },
   { id: 'level', label: 'เลเวล', icon: '⭐' },
-  { id: 'zeny', label: 'จำนวนเงิน', icon: '🪙' },
+  { id: 'zeny', label: 'จำนวนเงิน (Zold)', icon: '🪙' },
 ];
 
 function formatMetric(tab: BoardTab, row: LeaderboardRow): string {
@@ -24,7 +24,7 @@ function formatMetric(tab: BoardTab, row: LeaderboardRow): string {
     return row.highest_cleared_floor > 0 ? `ด่าน ${formatFloor(row.highest_cleared_floor)}` : 'ยังไม่ผ่าน';
   }
   if (tab === 'level') return `Lv.${row.hero_level}`;
-  return `${Number(row.zeny ?? 0).toLocaleString()} Z`;
+  return `${Number(row.zeny ?? 0).toLocaleString()} Zold`;
 }
 
 function rankBadge(rank: number): string {
@@ -38,6 +38,8 @@ export function LeaderboardModal() {
   const open = useGame((s) => s.leaderboardOpen);
   const setOpen = useGame((s) => s.setLeaderboardOpen);
   const authUser = useGame((s) => s.authUser);
+  const syncCloudNow = useGame((s) => s.syncCloudNow);
+  const cloudSyncError = useGame((s) => s.cloudSyncError);
 
   const [tab, setTab] = useState<BoardTab>('floor');
   const [rows, setRows] = useState<LeaderboardRow[]>([]);
@@ -50,6 +52,9 @@ export function LeaderboardModal() {
     setLoading(true);
     setError(null);
     try {
+      if (authUser) {
+        await syncCloudNow();
+      }
       let query = supabase
         .from('leaderboard_view')
         .select('user_id, display_name, highest_cleared_floor, hero_level, zeny');
@@ -104,7 +109,7 @@ export function LeaderboardModal() {
     } finally {
       setLoading(false);
     }
-  }, [authUser]);
+  }, [authUser, syncCloudNow]);
 
   useEffect(() => {
     if (open) void loadBoard(tab);
@@ -161,6 +166,11 @@ export function LeaderboardModal() {
             </div>
           ) : (
             <>
+              {cloudSyncError && (
+                <div className="rounded border border-amber-500/60 bg-amber-950/50 px-2 py-1 text-[10px] text-amber-200">
+                  ⚠️ ซิงค์ข้อมูลล่าสุดขึ้นเซิร์ฟเวอร์ไม่สำเร็จ: {cloudSyncError}
+                </div>
+              )}
               <div className="ro-inset min-h-0 flex-1 space-y-1 overflow-y-auto p-2">
                 {loading && rows.length === 0 ? (
                   <div className="py-6 text-center text-[11px] text-slate-400">กำลังโหลดอันดับ...</div>

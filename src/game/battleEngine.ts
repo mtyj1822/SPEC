@@ -1,7 +1,9 @@
 import { BALANCE } from '../data/balance';
 import { deriveStats, expForNext, jobExpForNext, STAT_KEYS, type Derived, type ExtraDerivedBonuses, type StatKey, type Stats } from '../data/stats';
 import { ALL_SKILL_IDS, canUpgradeSkill, createDefaultSkillLevels, DEFAULT_EQUIPPED_SKILLS, getPassiveEffects, getSkillLevel, getSkillMult, getSkillResetCost, getUnlockedSkillsForLevel, isSkillId, SKILLS, SKILL_ORDER, type AnySkillId, type SkillId } from '../data/skills';
-import { createEquipInstance, createEquippedGear, EQUIPMENT, rollEquipmentDrop, sumEquipmentBonuses, type AttackType, type EquipInstance, type EquipSlot, type EquippedGear, type Rarity } from '../data/equipment';
+import { rollRandomAffixes } from '../data/affixes';
+import { CRAFT_RECIPES, createEquipInstance, createEquippedGear, createSlotEnhanceLevels, EQUIPMENT, rollEquipmentDrop, sumEquipmentBonuses, type AttackType, type EquipInstance, type EquipSlot, type EquippedGear, type Rarity, type SlotEnhanceLevels } from '../data/equipment';
+import { getAffixTransferRule } from '../data/upgrade';
 import { createMaterials, MATERIAL_IDS, MATERIALS, rollMonsterMaterials, type MaterialBag, type MaterialId } from '../data/materials';
 import { BOSSES, MONSTER_ORDER, MONSTERS, scaleBoss, scaleMonster, type MonsterAttackType, type MonsterKind } from '../data/monsters';
 import { formatFloor, getFloorBossKind, getFloorQuota, pickFloorMonster } from '../data/floors';
@@ -22,6 +24,7 @@ export interface Hero {
   potions: number;
   bluePotions: number;
   equipped: EquippedGear;
+  slotEnhanceLevels: SlotEnhanceLevels;
   inventory: EquipInstance[];
   materials: MaterialBag;
   unlockedSkills: SkillId[];
@@ -132,11 +135,12 @@ export function createStats(): Stats {
 export function createHero(): Hero {
   const stats = createStats();
   const equipped = createEquippedGear();
-  const d = deriveStats(1, stats, sumEquipmentBonuses(equipped));
+  const slotEnhanceLevels = createSlotEnhanceLevels();
+  const d = deriveStats(1, stats, sumEquipmentBonuses(equipped, slotEnhanceLevels));
   return {
     level: 1, exp: 0, jobLevel: 1, jobExp: 0, statPoints: 0, skillPoints: 0, stats, hp: d.maxHp, mp: d.maxMp,
     zeny: BALANCE.startZeny, potions: BALANCE.startPotions, bluePotions: BALANCE.startBluePotions,
-    equipped, inventory: [], materials: createMaterials(),
+    equipped, slotEnhanceLevels, inventory: [], materials: createMaterials(),
     unlockedSkills: getUnlockedSkillsForLevel(1, createDefaultSkillLevels()),
     equippedSkills: [...DEFAULT_EQUIPPED_SKILLS],
     skillLevels: createDefaultSkillLevels(),
@@ -192,7 +196,7 @@ export function createWorld(): World {
 }
 
 export function derive(h: Hero, berserkActive = false, blessingActive = false): Derived {
-  const eq = sumEquipmentBonuses(h.equipped);
+  const eq = sumEquipmentBonuses(h.equipped, h.slotEnhanceLevels);
   const passive = getPassiveEffects(h.skillLevels);
   const combined: ExtraDerivedBonuses = { ...eq };
   for (const [k, v] of Object.entries(passive.bonuses) as [keyof ExtraDerivedBonuses, number | undefined][]) {
@@ -271,7 +275,7 @@ export function startFloor(w: World, keepKills = false, rng: Rng = Math.random):
       h.potions += n;
       h.zeny -= n * BALANCE.potionPrice;
       emit(w, { t: 'toast', text: `ซื้อ Red Potion ×${n}`, color: '#ff9aa8' });
-      pushLog(w, `🧪 เติม Red Potion ×${n} (-${n * BALANCE.potionPrice} Zeny)`, 'potion');
+      pushLog(w, `🧪 เติม Red Potion ×${n} (-${n * BALANCE.potionPrice} Zold)`, 'potion');
     }
   }
   if (s.autoBlueRefill && h.bluePotions < BALANCE.bluePotionRefillTarget) {
@@ -280,7 +284,7 @@ export function startFloor(w: World, keepKills = false, rng: Rng = Math.random):
       h.bluePotions += n;
       h.zeny -= n * BALANCE.bluePotionPrice;
       emit(w, { t: 'toast', text: `ซื้อ Blue Potion ×${n}`, color: '#7fd8ff' });
-      pushLog(w, `💧 เติม Blue Potion ×${n} (-${n * BALANCE.bluePotionPrice} Zeny)`, 'potion');
+      pushLog(w, `💧 เติม Blue Potion ×${n} (-${n * BALANCE.bluePotionPrice} Zold)`, 'potion');
     }
   }
   if (!keepKills) {
@@ -463,7 +467,7 @@ function killEnemy(w: World, e: Enemy, rng: Rng): void {
   b.floorExp += e.exp; b.floorZeny += e.zeny;
   w.hero.zeny += e.zeny;
   emit(w, { t: 'kill', id: e.id });
-  pushLog(w, `${e.isBoss ? '👑' : '💀'} กำจัด ${e.name} +${e.exp} EXP, +${e.zeny} Zeny`, e.isBoss ? 'reward' : 'kill');
+  pushLog(w, `${e.isBoss ? '👑' : '💀'} กำจัด ${e.name} +${e.exp} EXP, +${e.zeny} Zold`, e.isBoss ? 'reward' : 'kill');
   addExp(w, e.exp);
   addJobExp(w, Math.max(1, Math.round(e.exp * BALANCE.jobExpRatio)));
   const sourceDef = e.isBoss ? BOSSES[e.kind] : MONSTERS[e.kind];
@@ -585,7 +589,7 @@ export function castSkill(w: World, id: SkillId, rng: Rng, manual = false): bool
   } else if (def.effect === 'aoe_ranged') {
     const targets = [...b.enemies];
     for (const t of targets) {
-      strike(w, t, d.ratk, scaledMult, 'arrow', rng, 'ranged', def.name);
+      strike(w, t, d.atk, scaledMult, 'arrow', rng, 'ranged', def.name);
     }
   } else if (def.effect === 'aoe_melee') {
     const targets = b.enemies.filter((e) => e.distance <= BALANCE.heroMeleeRange + 8);
@@ -596,8 +600,7 @@ export function castSkill(w: World, id: SkillId, rng: Rng, manual = false): bool
     const t = b.enemies[0];
     if (t) strike(w, t, d.matk, scaledMult * passive.magicSkillMult, 'magic', rng, 'magic', def.name);
   } else {
-    const isMelee = def.effect === 'melee';
-    const power = isMelee ? d.atk : d.ratk;
+    const power = d.atk;
     for (let i = 0; i < def.hits; i++) {
       const t = b.enemies[0];
       if (!t) break;
@@ -682,7 +685,7 @@ export function sellItem(w: World, bagIndex: number): number {
   if (!def) return 0;
   h.zeny += def.sellPrice;
   w.battle.pendingSave = true;
-  pushLog(w, `🪙 ขาย ${def.name} (+${def.sellPrice} Zeny)`, 'reward');
+  pushLog(w, `🪙 ขาย ${def.name} (+${def.sellPrice} Zold)`, 'reward');
   return def.sellPrice;
 }
 
@@ -711,7 +714,7 @@ export function sellItemsByRarity(w: World, rarities: Rarity[] | 'common' | 'unc
   h.inventory = kept;
   h.zeny += zeny;
   w.battle.pendingSave = true;
-  pushLog(w, `🪙 ขายด่วน ${count} ชิ้น (+${zeny} Zeny)`, 'reward');
+  pushLog(w, `🪙 ขายด่วน ${count} ชิ้น (+${zeny} Zold)`, 'reward');
   return { count, zeny };
 }
 
@@ -800,6 +803,119 @@ export function salvageItemsByRarity(
   return { count, materials: totalMaterials };
 }
 
+/** คราฟต์อุปกรณ์ตามสูตร 210 สูตร (T2–T10 ใช้ T(n-1) จำนวน n ชิ้น, สุ่ม 3 Affix, สืบทอด Refine) */
+export function craftItem(
+  w: World,
+  recipeId: string,
+  rng: Rng = Math.random,
+): { ok: boolean; item?: EquipInstance; reason?: string } {
+  const recipe = CRAFT_RECIPES[recipeId];
+  if (!recipe) return { ok: false, reason: 'ไม่พบสูตรคราฟต์' };
+  const h = w.hero;
+
+  if ((h.materials[recipe.primaryMatId] ?? 0) < recipe.primaryMatQty) {
+    return { ok: false, reason: `${MATERIALS[recipe.primaryMatId].name} ไม่พอ` };
+  }
+  if ((h.materials[recipe.secondaryMatId] ?? 0) < recipe.secondaryMatQty) {
+    return { ok: false, reason: `${MATERIALS[recipe.secondaryMatId].name} ไม่พอ` };
+  }
+  if (h.zeny < recipe.zoldCost) {
+    return { ok: false, reason: 'Zold ไม่พอ' };
+  }
+
+  const prevIndices: number[] = [];
+  if (recipe.requiredPrevItemId && recipe.requiredPrevCount > 0) {
+    for (let i = 0; i < h.inventory.length; i++) {
+      if (h.inventory[i].itemId === recipe.requiredPrevItemId) {
+        prevIndices.push(i);
+      }
+    }
+    if (prevIndices.length < recipe.requiredPrevCount) {
+      const prevName = EQUIPMENT[recipe.requiredPrevItemId]?.name ?? recipe.requiredPrevItemId;
+      return { ok: false, reason: `ต้องมี ${prevName} ในกระเป๋า ${recipe.requiredPrevCount} ชิ้น` };
+    }
+  }
+
+  if (recipe.requiredPrevCount === 0 && getFreeBagSlots(h) <= 0) {
+    return { ok: false, reason: 'กระเป๋าเต็ม' };
+  }
+
+  // เลือกชิ้นที่ Refine สูงสุดมาใช้ก่อนเพื่อสืบทอด max(0, old_refine - 1)
+  prevIndices.sort((a, b) => h.inventory[b].refineLevel - h.inventory[a].refineLevel);
+  const consumedSet = new Set(prevIndices.slice(0, recipe.requiredPrevCount));
+  let maxOldRefine = 0;
+  for (const idx of consumedSet) {
+    maxOldRefine = Math.max(maxOldRefine, h.inventory[idx].refineLevel);
+  }
+  const newRefine = recipe.tier === 1 ? 0 : Math.max(0, maxOldRefine - 1);
+
+  h.inventory = h.inventory.filter((_, idx) => !consumedSet.has(idx));
+  h.materials[recipe.primaryMatId] = (h.materials[recipe.primaryMatId] ?? 0) - recipe.primaryMatQty;
+  h.materials[recipe.secondaryMatId] = (h.materials[recipe.secondaryMatId] ?? 0) - recipe.secondaryMatQty;
+  h.zeny -= recipe.zoldCost;
+
+  const newItem = createEquipInstance(recipe.resultItemId, 0, newRefine);
+  newItem.affixes = rollRandomAffixes(recipe.tier, rng, 3);
+  h.inventory.push(newItem);
+  w.battle.pendingSave = true;
+  pushLog(w, `🔨 คราฟต์ ${recipe.name}${newRefine > 0 ? ` R+${newRefine}` : ''} สำเร็จ!`, 'reward');
+  return { ok: true, item: newItem };
+}
+
+/** ย้ายออฟชัน (Affix Transfer — แบบ B: Target & Donor ต้องถอดอยู่ในกระเป๋าและ Tier ตรงกัน) */
+export function transferAffix(
+  w: World,
+  targetBagIdx: number,
+  donorBagIdx: number,
+  rng: Rng = Math.random,
+): { ok: boolean; success: boolean; reason?: string; logText: string } {
+  const h = w.hero;
+  if (targetBagIdx === donorBagIdx) {
+    return { ok: false, success: false, reason: 'Target และ Donor ต้องเป็นคนละชิ้น', logText: 'เลือกไอเทมซ้ำกัน' };
+  }
+  const target = h.inventory[targetBagIdx];
+  const donor = h.inventory[donorBagIdx];
+  if (!target || !donor) {
+    return { ok: false, success: false, reason: 'ต้องถอด Target และ Donor ลงกระเป๋าก่อน', logText: 'ไม่พบไอเทมในกระเป๋า' };
+  }
+  const tDef = EQUIPMENT[target.itemId];
+  const dDef = EQUIPMENT[donor.itemId];
+  if (!tDef?.tier || !dDef?.tier || tDef.tier !== dDef.tier) {
+    return { ok: false, success: false, reason: 'อุปกรณ์ทั้งคู่ต้องมี Tier ตรงกัน', logText: 'Tier ไม่ตรงกัน' };
+  }
+  if (!donor.affixes || donor.affixes.length === 0) {
+    return { ok: false, success: false, reason: 'Donor ไม่มี Affix ให้ย้าย', logText: 'Donor ไม่มี Affix' };
+  }
+
+  const rule = getAffixTransferRule(tDef.tier);
+  if ((h.materials[rule.materialId] ?? 0) < rule.materialCount) {
+    return { ok: false, success: false, reason: `${MATERIALS[rule.materialId].name} ไม่พอ`, logText: 'วัสดุไม่พอ' };
+  }
+  if (h.zeny < rule.zoldCost) {
+    return { ok: false, success: false, reason: 'Zold ไม่พอ', logText: 'Zold ไม่พอ' };
+  }
+
+  h.materials[rule.materialId] = (h.materials[rule.materialId] ?? 0) - rule.materialCount;
+  h.zeny -= rule.zoldCost;
+
+  const success = rng() * 100 < rule.successPct;
+  const copiedAffixes = donor.affixes.map((a) => ({ ...a }));
+  h.inventory = h.inventory.filter((_, idx) => idx !== donorBagIdx);
+
+  if (success) {
+    target.affixes = copiedAffixes;
+    const logText = `🔮 ย้าย Affix ใส่ ${tDef.name} สำเร็จ! (Donor ถูกใช้แล้ว)`;
+    w.battle.pendingSave = true;
+    pushLog(w, logText, 'reward');
+    return { ok: true, success: true, logText };
+  }
+
+  const logText = `💨 ย้าย Affix ใส่ ${tDef.name} ล้มเหลว (Target คงเดิม, Donor หาย)`;
+  w.battle.pendingSave = true;
+  pushLog(w, logText, 'miss');
+  return { ok: true, success: false, logText };
+}
+
 /** ขายวัตถุดิบ/แร่จากกระเป๋า (qty ไม่ระบุ = ขายทั้งหมดในกอง) */
 export function sellMaterial(w: World, id: MaterialId, qty?: number): number {
   const h = w.hero;
@@ -812,7 +928,7 @@ export function sellMaterial(w: World, id: MaterialId, qty?: number): number {
   h.materials[id] = owned - sellQty;
   h.zeny += zeny;
   w.battle.pendingSave = true;
-  pushLog(w, `🪙 ขาย ${def.name} ×${sellQty} (+${zeny} Zeny)`, 'reward');
+  pushLog(w, `🪙 ขาย ${def.name} ×${sellQty} (+${zeny} Zold)`, 'reward');
   return zeny;
 }
 
@@ -897,7 +1013,7 @@ export function resetSkills(w: World): boolean {
   ) as [SkillId | null, SkillId | null, SkillId | null, SkillId | null];
   clampHeroVitals(h);
   w.battle.pendingSave = true;
-  pushLog(w, `🔄 รีเซ็ตสกิลทั้งหมด คืน ${spent} SP (-${cost.toLocaleString()} Zeny)`, 'reward');
+  pushLog(w, `🔄 รีเซ็ตสกิลทั้งหมด คืน ${spent} SP (-${cost.toLocaleString()} Zold)`, 'reward');
   return true;
 }
 
@@ -943,7 +1059,7 @@ export function grantOfflineRewards(
   const blueTxt = (reward.bluePotion ?? 0) > 0 ? `, +${reward.bluePotion} Blue` : '';
   pushLog(
     w,
-    `🌙 รับรางวัลฟาร์มออฟไลน์ชั้น ${formatFloor(reward.floor)}: +${reward.exp} EXP, +${reward.zeny} Zeny, +${reward.redPotion} ยา${blueTxt}${equipTxt} (${reward.kills} ตัว)`,
+    `🌙 รับรางวัลฟาร์มออฟไลน์ชั้น ${formatFloor(reward.floor)}: +${reward.exp} EXP, +${reward.zeny} Zold, +${reward.redPotion} ยา${blueTxt}${equipTxt} (${reward.kills} ตัว)`,
     'reward',
   );
 }
@@ -1011,9 +1127,9 @@ export function step(w: World, dt: number, rng: Rng): void {
     castSkill(w, id, rng);
   }
 
-  // โจมตีปกติ (เปลี่ยนประเภทตามอาวุธ: melee=ATK, ranged=RATK, magic=MATK)
+  // โจมตีปกติ (เปลี่ยนประเภทตามอาวุธ: melee/ranged=ATK, magic=MATK)
   const attackType = getHeroAttackType(h);
-  const basicPower = attackType === 'ranged' ? d.ratk : attackType === 'magic' ? d.matk : d.atk;
+  const basicPower = attackType === 'magic' ? d.matk : d.atk;
   const interval = 1 / d.aspd;
   const frontTarget = b.enemies[0];
   const passive = getPassiveEffects(h.skillLevels);

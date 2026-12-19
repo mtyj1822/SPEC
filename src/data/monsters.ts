@@ -214,3 +214,118 @@ export function scaleBoss(kind: MonsterKind, floor: number): ScaledMonster {
     ...profile,
   };
 }
+
+// ============ T1–T10 Monster Families (7 ตระกูล + 1 บอส = 80 ตัว) ============
+export type MonsterFamilyId = 'wood' | 'iron' | 'sinew' | 'gem' | 'cloth' | 'leather' | 'feather' | 'boss';
+
+export interface TierZoneInfo {
+  tier: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
+  mapRange: string;
+  zoneName: string;
+}
+
+export const TIER_ZONES: TierZoneInfo[] = [
+  { tier: 1, mapRange: 'M1–10', zoneName: 'ทุ่งหญ้า' },
+  { tier: 2, mapRange: 'M11–20', zoneName: 'ทะเลทราย' },
+  { tier: 3, mapRange: 'M21–30', zoneName: 'น้ำแข็ง' },
+  { tier: 4, mapRange: 'M31–40', zoneName: 'ภูเขาไฟ' },
+  { tier: 5, mapRange: 'M41–50', zoneName: 'ปราสาทจอมมาร' },
+  { tier: 6, mapRange: 'M51–60', zoneName: 'สุสานพิษ' },
+  { tier: 7, mapRange: 'M61–70', zoneName: 'วิหารลอยฟ้า' },
+  { tier: 8, mapRange: 'M71–80', zoneName: 'มหาสมุทรลึก' },
+  { tier: 9, mapRange: 'M81–90', zoneName: 'นครจักรกล' },
+  { tier: 10, mapRange: 'M91–100', zoneName: 'แดนสวรรค์/มิติ' },
+];
+
+export interface MonsterFamilyDef {
+  family: MonsterFamilyId;
+  themeLabel: string;
+  dropLabel: string;
+  namesByTier: readonly [string, string, string, string, string, string, string, string, string, string];
+}
+
+export const MONSTER_FAMILIES: MonsterFamilyDef[] = [
+  {
+    family: 'wood',
+    themeLabel: 'พืช / ต้นไม้',
+    dropLabel: 'ไม้ (wood)',
+    namesByTier: ['ซุงเดินได้', 'กระบองเพชรหนาม', 'สนหิมะ', 'ต้นไม้ถ่านเพลิง', 'ต้นไม้ต้องสาป', 'รากไม้พิษ', 'ต้นไม้ทองคำ', 'สาหร่ายยักษ์', 'เสาไม้จักรกล', 'พฤกษาสวรรค์'],
+  },
+  {
+    family: 'iron',
+    themeLabel: 'หิน / แร่โลหะ',
+    dropLabel: 'เหล็ก (iron)',
+    namesByTier: ['โกเลมหินแร่', 'โกเลมทองแดง', 'โกเลมเหล็กเยือกแข็ง', 'อัศวินเหล็กหลอม', 'อัศวินความมืด', 'โกเลมเหล็กผุ', 'อัศวินทองคำ', 'โกเลมสมอเรือ', 'หุ่นรบเหล็กกล้า', 'เกราะเทพบรรพกาล'],
+  },
+  {
+    family: 'sinew',
+    themeLabel: 'แมลง / สัตว์เหนียว',
+    dropLabel: 'เอ็น (sinew)',
+    namesByTier: ['ตั๊กแตนเขียว', 'แมงป่องทราย', 'แมลงเกล็ดน้ำแข็ง', 'แมงป่องเพลิง', 'ตั๊กแตนปีศาจ', 'แมลงสุสาน', 'แมลงสายลม', 'แมลงเกราะน้ำ', 'แมลงนาโน', 'แมลงมิติ'],
+  },
+  {
+    family: 'gem',
+    themeLabel: 'คริสตัล / วิญญาณ',
+    dropLabel: 'อัญมณี (gem)',
+    namesByTier: ['พิกซี่ผลึก', 'สคารับอัญมณี', 'วิญญาณคริสตัล', 'ภูตหินลาวา', 'ดวงตาเวทมนตร์', 'ผลึกมรณะ', 'วิญญาณแสง', 'ไข่มุกปีศาจ', 'คอร์พลังงาน', 'ดาวดารา'],
+  },
+  {
+    family: 'cloth',
+    themeLabel: 'ผีผ้า / พืชเส้นใย',
+    dropLabel: 'ผ้า (cloth)',
+    namesByTier: ['โกสท์ผ้าคลุม', 'มัมมี่', 'ผีผ้าหิมะ', 'ปีศาจผ้าคลุมเพลิง', 'แบนชีผ้าขาด', 'ผีผ้าพันแผล', 'ผ้าคลุมเทพ', 'ภูตผ้าใบเรือ', 'ผ้ากันไฟฟ้า', 'อาภรณ์สวรรค์'],
+  },
+  {
+    family: 'leather',
+    themeLabel: 'สัตว์ป่า',
+    dropLabel: 'หนัง (leather)',
+    namesByTier: ['หมาป่าทุ่งหญ้า', 'ไฮยีน่า', 'เยติ', 'หมาป่าเพลิง', 'หมาป่าโลกันตร์', 'หมาป่าซากศพ', 'หมาป่าขาว', 'พรายน้ำ', 'หมาป่าเหล็ก', 'หมาป่าดวงดาว'],
+  },
+  {
+    family: 'feather',
+    themeLabel: 'สัตว์ปีก',
+    dropLabel: 'ขนนก (feather)',
+    namesByTier: ['ค้างคาว / อีกาทุ่ง', 'นกแร้งโบราณ', 'นกฮูกหิมะ', 'ฟีนิกซ์น้อย', 'การ์กอยล์', 'ค้างคาวพิษ', 'วิหคสวรรค์', 'นกนางนวลปีศาจ', 'โดรนปีกเหล็ก', 'เทวทูต'],
+  },
+  {
+    family: 'boss',
+    themeLabel: 'บอสประจำเขต',
+    dropLabel: 'mat_transfer_boss + Enhance Stone + Ori/Eru',
+    namesByTier: ['ราชาต้นไม้', 'อะนูบิส', 'มังกรเกล็ดน้ำแข็ง', 'ราชาอัศวินลาวา', 'จอมมารแห่งมิดการ์ด', 'จ้าวสุสาน', 'ราชันย์สวรรค์', 'เลวีอาธาน', 'โอเมก้าคอร์', 'เทพบรรพกาล'],
+  },
+];
+
+export interface TierMonsterDef {
+  id: string;
+  tier: TierZoneInfo['tier'];
+  family: MonsterFamilyId;
+  name: string;
+  isBoss: boolean;
+  dropMaterialId: string;
+  zoneName: string;
+  mapRange: string;
+}
+
+export const TIER_MONSTERS: TierMonsterDef[] = TIER_ZONES.flatMap((zone) =>
+  MONSTER_FAMILIES.map((fam) => {
+    const isBoss = fam.family === 'boss';
+    return {
+      id: `tm_${fam.family}_t${zone.tier}`,
+      tier: zone.tier,
+      family: fam.family,
+      name: fam.namesByTier[zone.tier - 1],
+      isBoss,
+      dropMaterialId: isBoss ? 'mat_transfer_boss' : `mat_${fam.family}_t${zone.tier}`,
+      zoneName: zone.zoneName,
+      mapRange: zone.mapRange,
+    };
+  }),
+);
+
+export function getTierMonsters(tier: TierZoneInfo['tier']): TierMonsterDef[] {
+  return TIER_MONSTERS.filter((m) => m.tier === tier);
+}
+
+export function getZoneBoss(tier: TierZoneInfo['tier']): TierMonsterDef | undefined {
+  return TIER_MONSTERS.find((m) => m.tier === tier && m.isBoss);
+}

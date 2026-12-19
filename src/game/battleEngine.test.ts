@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createWorld, startFloor, challengeBoss, selectFloor, step, allocateStat, derive, equipItem, unequipItem, sellItem, sellItemsByRarity, sellMaterial, salvageItem, salvageItemsByRarity, rollSalvageRewards, getUsedBagSlots, reorderSkillSlot, moveSkillPriority, upgradeSkill, resetSkills, getHeroAttackType, castSkill, syncUnlockedSkills } from './battleEngine';
+import { createWorld, startFloor, challengeBoss, selectFloor, step, allocateStat, derive, equipItem, unequipItem, sellItem, sellItemsByRarity, sellMaterial, salvageItem, salvageItemsByRarity, rollSalvageRewards, craftItem, transferAffix, getUsedBagSlots, reorderSkillSlot, moveSkillPriority, upgradeSkill, resetSkills, getHeroAttackType, castSkill, syncUnlockedSkills } from './battleEngine';
 import { BALANCE } from '../data/balance';
 import { createEquipInstance } from '../data/equipment';
 import { formatFloor, getFloorBossKind, getFloorQuota, parseFloor, pickFloorMonster } from '../data/floors';
@@ -221,10 +221,10 @@ describe('floor quota & boss challenge', () => {
     expect(w.hero.equipped.weapon).toBeNull();
   });
 
-  it('switches normal attack type and power stat (ATK / RATK / MATK) by equipped weapon', () => {
+  it('switches normal attack type (melee / ranged / magic) by equipped weapon using unified ATK/MATK', () => {
     const w = createWorld();
     const rng = seededRng(42);
-    w.hero.stats = { str: 10, agi: 1, vit: 1, int: 20, dex: 30, luk: 1 };
+    w.hero.stats = { str: 10, agi: 1, vit: 1, int: 30, dex: 10, luk: 1 };
     w.settings.autoSkill = { heal: false, blessing: false, slash: false, cleave: false, arrow: false, arrow_shower: false, fire_bolt: false, thunder_storm: false, berserk_aura: false };
     w.battle.phase = 'fight';
     w.battle.enemies = [{ id: 99, kind: 'S', name: 'Test', hp: 5000, maxHp: 5000, atk: 0, def: 0, flee: 0, interval: 99, timer: 0, exp: 1, zeny: 1, attackType: 'melee', attackRange: 18, moveSpeed: 30, distance: 15 }];
@@ -238,7 +238,7 @@ describe('floor quota & boss challenge', () => {
     const meleeDmg = meleeEv && meleeEv.t === 'dmg' ? meleeEv.amount : 0;
     w.battle.events.length = 0;
 
-    // Bow -> ranged (RATK, higher because DEX=30)
+    // Bow -> ranged (uses unified ATK + weapon bonus)
     w.hero.equipped.weapon = createEquipInstance('wpn_short_bow');
     expect(getHeroAttackType(w.hero)).toBe('ranged');
     w.battle.heroTimer = 10;
@@ -246,7 +246,7 @@ describe('floor quota & boss challenge', () => {
     const rangedEv = w.battle.events.find((e) => e.t === 'dmg' && e.to === 'enemy');
     expect(rangedEv && rangedEv.t === 'dmg' ? rangedEv.attackType : undefined).toBe('ranged');
     const rangedDmg = rangedEv && rangedEv.t === 'dmg' ? rangedEv.amount : 0;
-    expect(rangedDmg).toBeGreaterThan(meleeDmg * 2);
+    expect(rangedDmg).toBeGreaterThan(meleeDmg);
     w.battle.events.length = 0;
 
     // Wand -> magic (MATK)
@@ -445,5 +445,43 @@ describe('floor quota & boss challenge', () => {
     // Never drops Ori or Eru
     expect(w.hero.materials.ore_ori_t1).toBe(0);
     expect(w.hero.materials.ore_eru_t1).toBe(0);
+  });
+
+  it('crafts T1/T2 items with 3 affixes, inherits refine-1, and transfers affixes at 50%', () => {
+    const w = createWorld();
+    w.hero.zeny = 100000;
+    w.hero.materials.mat_wood_t1 = 20;
+    w.hero.materials.mat_iron_t1 = 20;
+    w.hero.materials.mat_wood_t2 = 20;
+    w.hero.materials.mat_iron_t2 = 20;
+    w.hero.materials.mat_transfer_boss = 5;
+
+    // Craft 2x T1 Heavy Sword (each gets 3 affixes)
+    const c1 = craftItem(w, 'craft_weapon_heavy_t1', () => 0.1);
+    const c2 = craftItem(w, 'craft_weapon_heavy_t1', () => 0.8);
+    expect(c1.ok).toBe(true);
+    expect(c2.ok).toBe(true);
+    expect(c1.item?.affixes?.length).toBe(3);
+    w.hero.inventory[0].refineLevel = 4;
+
+    // Craft T2 Heavy Sword (consumes 2x T1, inherits max(0, 4-1) = +3 refine)
+    const t2 = craftItem(w, 'craft_weapon_heavy_t2', () => 0.5);
+    expect(t2.ok).toBe(true);
+    expect(t2.item?.refineLevel).toBe(3);
+    expect(w.hero.inventory.length).toBe(1);
+
+    // Affix Transfer: create another T2 item as donor and transfer affixes
+    w.hero.materials.mat_wood_t2 = 20;
+    w.hero.materials.mat_sinew_t2 = 20;
+    const t2Donor = createEquipInstance('craft_weapon_light_t2', 0, 0, 'donor1');
+    t2Donor.affixes = [{ id: 'atk', value: 14 }, { id: 'crit', value: 5 }, { id: 'aspd', value: 4 }];
+    w.hero.inventory.push(t2Donor);
+
+    const tr = transferAffix(w, 0, 1, () => 0.1); // 0.1 * 100 < 50 -> success
+    expect(tr.ok).toBe(true);
+    expect(tr.success).toBe(true);
+    expect(w.hero.inventory.length).toBe(1); // Donor consumed
+    expect(w.hero.inventory[0].affixes).toEqual(t2Donor.affixes);
+    expect(w.hero.inventory[0].refineLevel).toBe(3); // Refine preserved
   });
 });

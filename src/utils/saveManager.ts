@@ -1,5 +1,5 @@
 import { BALANCE } from '../data/balance';
-import { createEquipInstance, createEquippedGear, EQUIP_SLOTS, EQUIPMENT, isEquipInstance, isEquipmentId } from '../data/equipment';
+import { createEquipInstance, createEquippedGear, createSlotEnhanceLevels, EQUIP_SLOTS, EQUIPMENT, isEquipInstance, isEquipmentId } from '../data/equipment';
 import { createMaterials, isMaterialId } from '../data/materials';
 import { ALL_SKILL_IDS, createDefaultSkillLevels, DEFAULT_EQUIPPED_SKILLS, getUnlockedSkillsForLevel, isAnySkillId, isSkillId, SKILL_ORDER } from '../data/skills';
 import { STAT_KEYS } from '../data/stats';
@@ -157,6 +157,34 @@ export function migrateSave(d: any): any {
       },
     };
   }
+  if (cur.saveVersion === 6) {
+    const h = cur.hero && typeof cur.hero === 'object' ? cur.hero : {};
+    const slotEnhanceLevels = createSlotEnhanceLevels();
+    if (h.slotEnhanceLevels && typeof h.slotEnhanceLevels === 'object') {
+      for (const slot of EQUIP_SLOTS) {
+        const v = h.slotEnhanceLevels[slot];
+        if (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 100) {
+          slotEnhanceLevels[slot] = v;
+        }
+      }
+    }
+    if (h.equipped && typeof h.equipped === 'object') {
+      for (const slot of EQUIP_SLOTS) {
+        const inst = h.equipped[slot];
+        if (inst && typeof inst === 'object' && typeof inst.enhanceLevel === 'number' && inst.enhanceLevel > slotEnhanceLevels[slot]) {
+          slotEnhanceLevels[slot] = Math.min(100, Math.max(0, Math.floor(inst.enhanceLevel)));
+        }
+      }
+    }
+    cur = {
+      ...cur,
+      saveVersion: 7,
+      hero: {
+        ...h,
+        slotEnhanceLevels,
+      },
+    };
+  }
   if (cur && typeof cur === 'object' && cur.settings && typeof cur.settings === 'object' && !Array.isArray(cur.settings.skillPriority)) {
     cur = { ...cur, settings: { ...cur.settings, skillPriority: [...SKILL_ORDER] } };
   }
@@ -174,6 +202,11 @@ export function validate(d: any): string | null {
   for (const slot of EQUIP_SLOTS) {
     const inst = h.equipped[slot];
     if (inst !== null && (!isEquipInstance(inst) || EQUIPMENT[inst.itemId].slot !== slot)) return 'อุปกรณ์สวมใส่ไม่ถูกต้อง';
+  }
+  if (!h.slotEnhanceLevels || typeof h.slotEnhanceLevels !== 'object') return 'ข้อมูล Enhance ประจำช่องเสียหาย';
+  for (const slot of EQUIP_SLOTS) {
+    const lv = h.slotEnhanceLevels[slot];
+    if (!isNum(lv) || !Number.isInteger(lv) || lv < 0 || lv > 100) return 'ระดับ Enhance ประจำช่องไม่ถูกต้อง';
   }
   if (!Array.isArray(h.inventory) || h.inventory.length > BALANCE.maxBagSlots || h.inventory.some((inst: unknown) => !isEquipInstance(inst))) {
     return 'ข้อมูลกระเป๋าอุปกรณ์เสียหาย';

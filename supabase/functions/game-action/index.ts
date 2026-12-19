@@ -16,7 +16,7 @@ function extractLeaderboardFields(saveData: any) {
 async function logAction(
   supabase: ReturnType<typeof createClient>,
   userId: string,
-  actionType: 'upgrade_gear' | 'claim_offline' | 'salvage' | 'reset_save' | 'suspicious_delta',
+  actionType: 'upgrade_gear' | 'claim_offline' | 'salvage' | 'reset_save' | 'suspicious_delta' | 'craft' | 'affix_transfer',
   payload: Record<string, unknown>,
 ) {
   await supabase.from('action_logs').insert({
@@ -31,18 +31,20 @@ function createFreshSave(now: number) {
   const allSkills = ['slash', 'cleave', 'berserk_aura', 'arrow', 'arrow_shower', 'fire_bolt', 'thunder_storm', 'heal', 'blessing'];
   const autoSkill = Object.fromEntries(allSkills.map((id) => [id, true]));
   const materials = {
+    mat_enhance: 0, mat_transfer_boss: 0,
     mat_enhance_t1: 0, mat_enhance_t2: 0, mat_enhance_t3: 0,
     ore_ori_t1: 0, ore_ori_t2: 0, ore_ori_t3: 0, ore_ori_t4: 0,
     ore_eru_t1: 0, ore_eru_t2: 0, ore_eru_t3: 0, ore_eru_t4: 0,
     mat_protection: 0,
   };
   return {
-    saveVersion: 6,
+    saveVersion: 7,
     lastSeenAt: now,
     hero: {
       level: 1, exp: 0, jobLevel: 1, jobExp: 0, statPoints: 0, skillPoints: 0,
       stats, hp: 130, mp: 45, zeny: 0, potions: 20, bluePotions: 0,
       equipped: { weapon: null, armor: null, offhand: null, accessory: null, wing: null, hat: null, pants: null },
+      slotEnhanceLevels: { weapon: 0, armor: 0, offhand: 0, accessory: 0, wing: 0, hat: 0, pants: 0 },
       inventory: [], materials,
       unlockedSkills: ['slash', 'arrow', 'heal'],
       equippedSkills: ['slash', 'arrow', 'heal', null],
@@ -124,7 +126,7 @@ Deno.serve(async (req) => {
     const fresh = createFreshSave(now);
     const { error: insErr } = await supabase.from('player_saves').insert({
       user_id: userId,
-      save_version: 6,
+      save_version: 7,
       save_data: fresh,
       ...extractLeaderboardFields(fresh),
       last_server_seen_at: nowIso,
@@ -148,7 +150,7 @@ Deno.serve(async (req) => {
       .upsert(
         {
           user_id: userId,
-          save_version: 6,
+          save_version: 7,
           save_data: fresh,
           ...extractLeaderboardFields(fresh),
           last_server_seen_at: nowIso,
@@ -234,7 +236,7 @@ Deno.serve(async (req) => {
     }
 
     // บังคับสิทธิ์ Monthly Pass จาก Server (ยกเว้น admin ทดสอบ)
-    const saveVersion = Number(saveData.saveVersion ?? 6);
+    const saveVersion = Number(saveData.saveVersion ?? 7);
     const sanitized = {
       ...saveData,
       saveVersion,

@@ -137,13 +137,13 @@ export const SKILLS: Record<ActiveSkillId, SkillDef> = {
   arrow: {
     id: 'arrow', name: 'ยิงธนูเบิ้ล', icon: '🏹', category: 'attack', kind: 'active', effect: 'ranged',
     mult: 1.25, multPerLv: 0.1, hits: 2, mp: 10, cooldown: 5, maxLevel: 10, startLevel: 1, unlockLevel: 1,
-    autoNote: 'พร้อมเมื่อไรใช้เลย', desc: 'ยิงธนู 2 ดอกซ้อนใส่ศัตรู (RATK)',
+    autoNote: 'พร้อมเมื่อไรใช้เลย', desc: 'ยิงธนู 2 ดอกซ้อนใส่ศัตรู (ATK)',
   },
   arrow_shower: {
     id: 'arrow_shower', name: 'ฝนธนู', icon: '🌧️', category: 'attack', kind: 'active', effect: 'aoe_ranged',
     mult: 1.15, multPerLv: 0.1, hits: 1, mp: 20, cooldown: 8, maxLevel: 10, unlockLevel: 1,
     prereq: { id: 'arrow', level: 3 },
-    autoNote: 'พร้อมเมื่อไรใช้เลย', desc: 'ยิงธนูหมู่มอนทุกตัวบนฉาก (RATK)',
+    autoNote: 'พร้อมเมื่อไรใช้เลย', desc: 'ยิงธนูหมู่มอนทุกตัวบนฉาก (ATK)',
   },
   fire_bolt: {
     id: 'fire_bolt', name: 'ศรเพลิง', icon: '🔥', category: 'attack', kind: 'active', effect: 'magic',
@@ -188,8 +188,8 @@ export const PASSIVE_SKILLS: Record<PassiveSkillId, PassiveSkillDef> = {
   },
   eagle_eye: {
     id: 'eagle_eye', name: 'สายตาเหยี่ยว', icon: '🎯', category: 'passive', kind: 'passive', maxLevel: 10,
-    perLevelBonuses: { ratk: 4, hit: 2 },
-    desc: 'เพิ่ม RATK +4 และ HIT +2 ต่อเลเวล',
+    perLevelBonuses: { atk: 4, hit: 2 },
+    desc: 'เพิ่ม ATK +4 และ HIT +2 ต่อเลเวล',
   },
   wind_walk: {
     id: 'wind_walk', name: 'ก้าวพริ้ว', icon: '💨', category: 'passive', kind: 'passive', maxLevel: 10,

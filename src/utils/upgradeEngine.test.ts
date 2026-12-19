@@ -1,20 +1,23 @@
 import { describe, it, expect } from 'vitest';
-import { createEquipInstance, getInstanceBonuses } from '../data/equipment';
+import { AFFIX_IDS, rollRandomAffixes } from '../data/affixes';
+import { CRAFT_RECIPE_LIST, CRAFT_RECIPES, createEquipInstance, getInstanceBonuses } from '../data/equipment';
 import { createMaterials } from '../data/materials';
-import { getEnhanceRule, getRefineRule } from '../data/upgrade';
+import { TIER_MONSTERS } from '../data/monsters';
+import { computeFinalEquipBase } from '../data/stats';
+import { getAffixTransferRule, getEnhanceRule, getRefineRule } from '../data/upgrade';
 import { attemptEnhance, attemptRefine, getEnhancePreview, getRefinePreview } from './upgradeEngine';
 
 describe('upgradeEngine', () => {
   it('enforces hero level cap for Enhance and never drops level on failure', () => {
     const inst = createEquipInstance('wpn_iron_blade', 5, 0, 'eq1');
-    const mats = { ...createMaterials(), mat_enhance_t1: 10 };
+    const mats = { ...createMaterials(), mat_enhance: 20 };
 
     // Hero Lv.5 cannot enhance to +6
     const blocked = getEnhancePreview(inst, 5, mats, 10000);
     expect(blocked.canUpgrade).toBe(false);
     expect(blocked.reason).toContain('Lv.6');
 
-    // Hero Lv.10 can enhance to +6, failure keeps level 5 and consumes material + zeny
+    // Hero Lv.10 can enhance to +6, failure keeps level 5 and consumes material + zold
     const rule = getEnhanceRule(6);
     const preview = getEnhancePreview(inst, 10, mats, 10000);
     expect(preview.canUpgrade).toBe(true);
@@ -24,7 +27,7 @@ describe('upgradeEngine', () => {
     expect(failRes.executed).toBe(true);
     expect(failRes.success).toBe(false);
     expect(failRes.newInstance.enhanceLevel).toBe(5);
-    expect(failRes.newMaterials.mat_enhance_t1).toBe(10 - rule.materialCount);
+    expect(failRes.newMaterials.mat_enhance).toBe(20 - rule.materialCount);
     expect(failRes.newZeny).toBe(10000 - rule.zenyCost);
 
     const okRes = attemptEnhance(inst, 10, mats, 10000, () => 0.01);
@@ -82,8 +85,32 @@ describe('upgradeEngine', () => {
     // Refine +40 rule matches table
     const r40 = getRefineRule(40);
     expect(r40.oreCount).toBe(8);
-    expect(r40.zenyCost).toBe(50600);
+    expect(r40.zenyCost).toBe(50400);
     expect(r40.successPct).toBe(5);
+  });
+
+  it('matches Excel v4 specs: 80 monsters, 210 recipes, 11 affixes, Enhance +100, Transfer 50%, Final Base formula', () => {
+    expect(TIER_MONSTERS.length).toBe(80);
+    expect(CRAFT_RECIPE_LIST.length).toBe(210);
+    expect(CRAFT_RECIPES.craft_weapon_heavy_t10.requiredPrevCount).toBe(10);
+    expect(CRAFT_RECIPES.craft_weapon_heavy_t10.baseMult).toBe(15.2);
+    expect(AFFIX_IDS.length).toBe(11);
+
+    const affixes = rollRandomAffixes(10, () => 0.5, 3);
+    expect(affixes.length).toBe(3);
+    expect(new Set(affixes.map((a) => a.id)).size).toBe(3);
+
+    const e100 = getEnhanceRule(100);
+    expect(e100.materialCount).toBe(251);
+    expect(e100.zenyCost).toBe(100000);
+    expect(e100.successPct).toBe(15);
+
+    const t5 = getAffixTransferRule(5);
+    expect(t5.materialCount).toBe(5);
+    expect(t5.zoldCost).toBe(125000);
+    expect(t5.successPct).toBe(50);
+
+    expect(computeFinalEquipBase(100, 10, 5)).toBe(190);
   });
 
   it('uses Ori for wing and Eru for hat/pants in Refine', () => {

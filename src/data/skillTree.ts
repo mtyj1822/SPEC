@@ -92,8 +92,8 @@ export const SKILL_TREE_NODES: SkillNodeDef[] = [
   // กิ่งเขียว: วิถีพราน (บน)
   {
     id: 'r1', name: 'สายตาเหยี่ยว', icon: '🏹', branch: 'ranger', tier: 'minor',
-    desc: 'RATK +5',
-    x: 200, y: 148, neighbors: ['root', 'r2', 'r3'], bonuses: { ratk: 5 },
+    desc: 'ATK +5',
+    x: 200, y: 148, neighbors: ['root', 'r2', 'r3'], bonuses: { atk: 5 },
   },
   {
     id: 'r2', name: 'ก้าวพริ้ว', icon: '💨', branch: 'ranger', tier: 'minor',
@@ -107,8 +107,8 @@ export const SKILL_TREE_NODES: SkillNodeDef[] = [
   },
   {
     id: 'r4', name: 'ลมกรด', icon: '🍃', branch: 'ranger', tier: 'minor',
-    desc: 'ASPD +0.12, RATK +6',
-    x: 248, y: 78, neighbors: ['r2', 'r_notable1'], bonuses: { aspd: 0.12, ratk: 6 },
+    desc: 'ASPD +0.12, ATK +6',
+    x: 248, y: 78, neighbors: ['r2', 'r_notable1'], bonuses: { aspd: 0.12, atk: 6 },
   },
   {
     id: 'r5', name: 'ธนูคม', icon: '✨', branch: 'ranger', tier: 'minor',
@@ -117,9 +117,9 @@ export const SKILL_TREE_NODES: SkillNodeDef[] = [
   },
   {
     id: 'r_notable1', name: 'ศรแม่นยำ', icon: '⚡', branch: 'ranger', tier: 'notable',
-    desc: 'CRIT DMG +20%, RATK +10, HIT +6',
+    desc: 'CRIT DMG +20%, ATK +10, HIT +6',
     x: 200, y: 66, neighbors: ['r4', 'r5', 'r6', 'r7'],
-    bonuses: { critDmg: 0.2, ratk: 10, hit: 6 },
+    bonuses: { critDmg: 0.2, atk: 10, hit: 6 },
   },
   {
     id: 'r6', name: 'ยิงรัวต่อเนื่อง', icon: '🌪️', branch: 'ranger', tier: 'minor',
@@ -128,8 +128,8 @@ export const SKILL_TREE_NODES: SkillNodeDef[] = [
   },
   {
     id: 'r7', name: 'พิฆาตจุดอ่อน', icon: '💫', branch: 'ranger', tier: 'minor',
-    desc: 'RATK +12, CRIT +5%',
-    x: 156, y: 38, neighbors: ['r_notable1', 'r_keystone'], bonuses: { ratk: 12, crit: 5 },
+    desc: 'ATK +12, CRIT +5%',
+    x: 156, y: 38, neighbors: ['r_notable1', 'r_keystone'], bonuses: { atk: 12, crit: 5 },
   },
   {
     id: 'r_keystone', name: 'สังหารเฉียบพลัน (Keystone)', icon: '🦅', branch: 'ranger', tier: 'keystone',

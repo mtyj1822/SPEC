@@ -1,6 +1,6 @@
 // ค่าสมดุลทั้งหมดของ M1 (ปรับได้ที่นี่ที่เดียว)
 export const BALANCE = {
-  saveVersion: 6,
+  saveVersion: 7,
   maxStat: 99,
   startStat: 1,
   statPointsPerLevel: 3,

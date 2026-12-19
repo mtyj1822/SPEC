@@ -1,4 +1,4 @@
-import { EQUIPMENT, getInstanceBonuses, type EquipBonuses, type EquipInstance } from '../data/equipment';
+import { EQUIPMENT, getInstanceBonuses, type EquipBonuses, type EquipInstance, type EquipSlot, SLOT_INFO } from '../data/equipment';
 import { MATERIALS, type MaterialBag, type MaterialId } from '../data/materials';
 import {
   getEnhanceRule,
@@ -92,7 +92,7 @@ export function getEnhancePreview(
   if (isMax) reason = `ถึงระดับสูงสุด (+${MAX_ENHANCE_LEVEL}) แล้ว`;
   else if (targetLevel > maxAllowedLevel) reason = `ต้องมีเลเวลตัวละครอย่างน้อย Lv.${targetLevel}`;
   else if (ownedMaterial < rule.materialCount) reason = `${MATERIALS[rule.materialId].name} ไม่พอ`;
-  else if (zeny < rule.zenyCost) reason = 'Zeny ไม่พอ';
+  else if (zeny < rule.zenyCost) reason = 'Zold ไม่พอ';
 
   const beforeBonuses = getInstanceBonuses(inst);
   const afterBonuses = getInstanceBonuses({ ...inst, enhanceLevel: targetLevel });
@@ -168,6 +168,107 @@ export function attemptEnhance(
   };
 }
 
+/** Enhance แบบ Slot-bound (ผูกกับช่องสวมใส่ทั้ง 7 ช่อง +1..+100) */
+export function getSlotEnhancePreview(
+  slot: EquipSlot,
+  slotEnhanceLevel: number,
+  equippedInst: EquipInstance | null,
+  heroLevel: number,
+  materials: MaterialBag,
+  zeny: number,
+): EnhancePreview {
+  const maxAllowedLevel = Math.min(MAX_ENHANCE_LEVEL, Math.max(0, heroLevel));
+  const isMax = slotEnhanceLevel >= MAX_ENHANCE_LEVEL;
+  const targetLevel = Math.min(MAX_ENHANCE_LEVEL, slotEnhanceLevel + 1);
+  const rule = getEnhanceRule(targetLevel);
+  const ownedMaterial = materials[rule.materialId] ?? 0;
+
+  let reason: string | undefined;
+  if (isMax) reason = `ถึงระดับสูงสุด (+${MAX_ENHANCE_LEVEL}) แล้ว`;
+  else if (targetLevel > maxAllowedLevel) reason = `ต้องมีเลเวลตัวละครอย่างน้อย Lv.${targetLevel}`;
+  else if (ownedMaterial < rule.materialCount) reason = `${MATERIALS[rule.materialId].name} ไม่พอ`;
+  else if (zeny < rule.zenyCost) reason = 'Zold ไม่พอ';
+
+  const beforeBonuses = equippedInst ? getInstanceBonuses(equippedInst, slotEnhanceLevel) : {};
+  const afterBonuses = equippedInst ? getInstanceBonuses(equippedInst, targetLevel) : {};
+
+  return {
+    currentLevel: slotEnhanceLevel,
+    targetLevel,
+    maxAllowedLevel,
+    isMax,
+    canUpgrade: !reason,
+    reason,
+    materialId: rule.materialId,
+    materialName: MATERIALS[rule.materialId].name,
+    materialCount: rule.materialCount,
+    ownedMaterial,
+    zenyCost: rule.zenyCost,
+    ownedZeny: zeny,
+    successPct: rule.successPct,
+    failPct: Number((100 - rule.successPct).toFixed(1)),
+    dropPct: 0,
+    beforeBonuses,
+    afterBonuses,
+  };
+}
+
+export function attemptSlotEnhance(
+  slot: EquipSlot,
+  slotEnhanceLevel: number,
+  equippedInst: EquipInstance | null,
+  heroLevel: number,
+  materials: MaterialBag,
+  zeny: number,
+  rng: Rng = Math.random,
+): {
+  executed: boolean;
+  success: boolean;
+  newLevel: number;
+  newMaterials: MaterialBag;
+  newZeny: number;
+  reason?: string;
+  logText: string;
+} {
+  const preview = getSlotEnhancePreview(slot, slotEnhanceLevel, equippedInst, heroLevel, materials, zeny);
+  if (!preview.canUpgrade) {
+    return {
+      executed: false,
+      success: false,
+      newLevel: slotEnhanceLevel,
+      newMaterials: materials,
+      newZeny: zeny,
+      reason: preview.reason,
+      logText: preview.reason ?? 'ไม่สามารถ Enhance ได้',
+    };
+  }
+  const newMaterials: MaterialBag = {
+    ...materials,
+    [preview.materialId]: (materials[preview.materialId] ?? 0) - preview.materialCount,
+  };
+  const newZeny = zeny - preview.zenyCost;
+  const success = rng() * 100 < preview.successPct;
+  const slotName = SLOT_INFO[slot].label;
+  if (success) {
+    return {
+      executed: true,
+      success: true,
+      newLevel: preview.targetLevel,
+      newMaterials,
+      newZeny,
+      logText: `⚒️ Enhance ช่อง${slotName} สำเร็จ! (+${preview.targetLevel})`,
+    };
+  }
+  return {
+    executed: true,
+    success: false,
+    newLevel: slotEnhanceLevel,
+    newMaterials,
+    newZeny,
+    logText: `💥 Enhance ช่อง${slotName} พลาด (ระดับคงเดิม +${slotEnhanceLevel})`,
+  };
+}
+
 export function getRefinePreview(
   inst: EquipInstance,
   useProtection: boolean,
@@ -193,7 +294,7 @@ export function getRefinePreview(
   let reason: string | undefined;
   if (isMax) reason = `ถึงระดับสูงสุด (+${MAX_REFINE_LEVEL}) แล้ว`;
   else if (ownedOre < rule.oreCount) reason = `${MATERIALS[oreId].name} ไม่พอ`;
-  else if (zeny < rule.zenyCost) reason = 'Zeny ไม่พอ';
+  else if (zeny < rule.zenyCost) reason = 'Zold ไม่พอ';
   else if (useProtection && protectionOwned < 1) reason = 'ใบ Protection ไม่พอ';
 
   return {

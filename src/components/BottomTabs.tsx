@@ -23,6 +23,7 @@ export function BottomTabs() {
   const pts = useGame((s) => s.hero.statPoints);
   const setBlacksmithOpen = useGame((s) => s.setBlacksmithOpen);
   const setLeaderboardOpen = useGame((s) => s.setLeaderboardOpen);
+  const setCraftingOpen = useGame((s) => s.setCraftingOpen);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col pt-1">
@@ -101,6 +102,14 @@ export function BottomTabs() {
               >
                 <span className="text-base">⚒️</span>
                 <span>โรงตีเหล็ก</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => { setHubModal('none'); setCraftingOpen(true); }}
+                className="ro-menu-btn flex items-center gap-2 px-3 py-2.5 font-bold active:scale-95"
+              >
+                <span className="text-base">🔨</span>
+                <span>คราฟต์</span>
               </button>
               <button
                 type="button"

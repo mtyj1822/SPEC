@@ -78,7 +78,7 @@ export function OfflineModal() {
                 </div>
               )}
               <div className="flex justify-between">
-                <span className="text-slate-300">🪙 Zeny</span>
+                <span className="text-slate-300">🪙 Zold</span>
                 <span className="font-mono font-bold text-amber-200">+{pendingReward.zeny.toLocaleString()}</span>
               </div>
               <div className="flex justify-between">
@@ -205,7 +205,7 @@ export function OfflineModal() {
                 <span className="font-mono text-emerald-300">+{Math.floor(runsPerHour * activeRec.exp).toLocaleString()}</span>
               </div>
               <div className="flex justify-between text-slate-300">
-                <span>Zeny / ชม.</span>
+                <span>Zold / ชม.</span>
                 <span className="font-mono text-amber-200">+{Math.floor(runsPerHour * activeRec.zeny).toLocaleString()}</span>
               </div>
             </div>

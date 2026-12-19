@@ -1,12 +1,14 @@
+import type { EquipTier } from './affixes';
 import type { EquipSlot } from './equipment';
 import type { MaterialId } from './materials';
 
-export const MAX_ENHANCE_LEVEL = 30;
+export const MAX_ENHANCE_LEVEL = 100;
 export const MAX_REFINE_LEVEL = 40;
 export const ENHANCE_BONUS_PER_LEVEL = 0.05; // +5% ต่อขั้น
 export const REFINE_BONUS_PER_LEVEL = 0.08;  // +8% ต่อขั้น
 export const REFINE_SAVE_POINT_STEP = 3;
 export const REFINE_SPECIAL_BONUS_PCT = 0.03; // +3% ต่อ Save Point
+export const AFFIX_TRANSFER_SUCCESS_PCT = 50;
 
 export interface EnhanceRule {
   targetLevel: number;
@@ -28,49 +30,49 @@ export interface RefineRule {
   bonusPct: number;
 }
 
-// ตาราง Refine +1 ถึง +40 ตาม SPEC.md
+// ตาราง Refine +1 ถึง +40 ตาม Sheet 6_Refine_Item (v4)
 const REFINE_DATA: Array<[number, number, number, number, number]> = [
-  // [targetLevel, oreCount, zenyCost, successPct, failDropPct]
+  // [targetLevel, oreCount, zoldCost, successPct, failDropPct]
   [1, 1, 200, 100, 0],
-  [2, 1, 500, 90, 0],
-  [3, 1, 1000, 85, 0],
-  [4, 1, 1600, 80, 0],
-  [5, 1, 2200, 74, 50],
-  [6, 2, 2900, 68, 50],
-  [7, 2, 3700, 62, 0],
-  [8, 2, 4500, 56, 50],
-  [9, 2, 5400, 50, 50],
-  [10, 2, 6300, 45, 0],
-  [11, 3, 7300, 40, 50],
-  [12, 3, 8300, 38, 50],
-  [13, 3, 9400, 36, 0],
-  [14, 3, 10500, 33, 50],
-  [15, 3, 11600, 31, 50],
-  [16, 4, 12800, 29, 0],
-  [17, 4, 14000, 27, 50],
-  [18, 4, 15300, 24, 50],
-  [19, 4, 16600, 22, 0],
-  [20, 4, 18000, 20, 50],
-  [21, 5, 19200, 18, 50],
-  [22, 5, 20600, 17, 0],
-  [23, 5, 22000, 16, 50],
-  [24, 5, 23500, 15, 50],
-  [25, 5, 25000, 14, 0],
-  [26, 6, 26500, 14, 50],
-  [27, 6, 28000, 13, 50],
-  [28, 6, 29600, 12, 0],
-  [29, 6, 31200, 11, 50],
-  [30, 6, 33000, 10, 50],
-  [31, 7, 34500, 9, 0],
-  [32, 7, 36200, 9, 50],
-  [33, 7, 38000, 8, 50],
-  [34, 7, 39700, 8, 0],
-  [35, 7, 41400, 7, 50],
-  [36, 8, 43200, 7, 50],
-  [37, 8, 45000, 6, 0],
-  [38, 8, 46800, 6, 50],
-  [39, 8, 48700, 5, 50],
-  [40, 8, 50600, 5, 0],
+  [2, 1, 100, 97.5, 0],
+  [3, 1, 300, 95, 0],
+  [4, 1, 500, 92.5, 0],
+  [5, 1, 800, 90, 50],
+  [6, 2, 1100, 87.5, 50],
+  [7, 2, 1500, 85, 0],
+  [8, 2, 2000, 82.5, 50],
+  [9, 2, 2600, 80, 50],
+  [10, 2, 3200, 77.5, 0],
+  [11, 3, 3800, 75, 50],
+  [12, 3, 4500, 72.5, 50],
+  [13, 3, 5300, 70, 0],
+  [14, 3, 6200, 67.5, 50],
+  [15, 3, 7100, 65, 50],
+  [16, 4, 8100, 62.5, 0],
+  [17, 4, 9100, 60, 50],
+  [18, 4, 10200, 57.5, 50],
+  [19, 4, 11400, 55, 0],
+  [20, 4, 12600, 52.5, 50],
+  [21, 5, 13900, 19.2, 50],
+  [22, 5, 15200, 18.5, 0],
+  [23, 5, 16700, 17.8, 50],
+  [24, 5, 18100, 17, 50],
+  [25, 5, 19700, 16.2, 0],
+  [26, 6, 21300, 15.5, 50],
+  [27, 6, 23000, 14.8, 50],
+  [28, 6, 24700, 14, 0],
+  [29, 6, 26500, 13.2, 50],
+  [30, 6, 28400, 12.5, 50],
+  [31, 7, 30300, 11.8, 0],
+  [32, 7, 32300, 11, 50],
+  [33, 7, 34300, 10.2, 50],
+  [34, 7, 36400, 9.5, 0],
+  [35, 7, 38600, 8.8, 50],
+  [36, 8, 40800, 8, 50],
+  [37, 8, 43100, 7.2, 0],
+  [38, 8, 45500, 6.5, 50],
+  [39, 8, 47900, 5.8, 50],
+  [40, 8, 50400, 5, 0],
 ];
 
 export const REFINE_TABLE: RefineRule[] = REFINE_DATA.map(([targetLevel, oreCount, zenyCost, successPct, failDropPct]) => ({
@@ -84,21 +86,19 @@ export const REFINE_TABLE: RefineRule[] = REFINE_DATA.map(([targetLevel, oreCoun
   bonusPct: targetLevel * 8,
 }));
 
+/** Enhance Slot-bound (+1..+100) ตาม Sheet 5_Enhance_Slot */
 export function getEnhanceRule(targetLevel: number): EnhanceRule {
   const lv = Math.min(MAX_ENHANCE_LEVEL, Math.max(1, Math.floor(targetLevel)));
-  if (lv <= 10) {
-    // 100% ที่ +1 ลดลงทีละ 3% ถึง 73% (ช่วง 70%-100%)
-    const successPct = Math.max(70, 100 - (lv - 1) * 3);
-    return { targetLevel: lv, materialId: 'mat_enhance_t1', materialCount: 1, zenyCost: 50 * lv, successPct };
-  }
-  if (lv <= 20) {
-    // 65% ที่ +11 ลดลงทีละ 2% ถึง 47% (ช่วง 45%-65%)
-    const successPct = Math.max(45, 65 - (lv - 11) * 2);
-    return { targetLevel: lv, materialId: 'mat_enhance_t2', materialCount: 2, zenyCost: 100 * lv, successPct };
-  }
-  // 40% ที่ +21 ลดลงทีละ 1.5% ถึง 26% (ช่วง 25%-40%)
-  const successPct = Math.max(25, Math.round(40 - (lv - 21) * 1.5));
-  return { targetLevel: lv, materialId: 'mat_enhance_t3', materialCount: 3, zenyCost: 200 * lv, successPct };
+  const materialCount = Math.ceil(Math.pow(lv, 1.35) / 2);
+  const zenyCost = lv * 100 * Math.ceil(lv / 10);
+  const successPct = Math.max(15, Number((100 - (lv - 1) * 0.9).toFixed(1)));
+  return {
+    targetLevel: lv,
+    materialId: 'mat_enhance',
+    materialCount,
+    zenyCost,
+    successPct,
+  };
 }
 
 export function getRefineRule(targetLevel: number): RefineRule {
@@ -117,4 +117,23 @@ export function getRefineOreId(slot: EquipSlot, tier: 1 | 2 | 3 | 4): MaterialId
 
 export function getRefineSavePointFloor(currentLevel: number): number {
   return Math.floor(Math.max(0, currentLevel) / REFINE_SAVE_POINT_STEP) * REFINE_SAVE_POINT_STEP;
+}
+
+export interface AffixTransferRule {
+  tier: EquipTier;
+  materialId: MaterialId;
+  materialCount: number;
+  zoldCost: number;
+  successPct: number;
+}
+
+/** ตารางย้ายออฟชัน (Affix Transfer — แบบ B, T1–T10) ตาม Sheet 7_Affix_Transfer */
+export function getAffixTransferRule(tier: EquipTier): AffixTransferRule {
+  return {
+    tier,
+    materialId: 'mat_transfer_boss',
+    materialCount: tier,
+    zoldCost: 5000 * tier * tier,
+    successPct: AFFIX_TRANSFER_SUCCESS_PCT,
+  };
 }

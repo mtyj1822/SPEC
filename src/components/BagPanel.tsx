@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useGame } from '../store/gameStore';
 import { BALANCE } from '../data/balance';
+import { AFFIX_DEFS } from '../data/affixes';
 import {
   ATTACK_TYPE_LABEL,
   BONUS_LABELS,
@@ -52,6 +53,7 @@ export function BagPanel() {
   const salvageByRarity = useGame((s) => s.salvageByRarity);
   const sellMaterial = useGame((s) => s.sellMaterial);
   const setBlacksmithOpen = useGame((s) => s.setBlacksmithOpen);
+  const setCraftingOpen = useGame((s) => s.setCraftingOpen);
 
   const [selected, setSelected] = useState<Selection>(null);
   const [bagFullMsg, setBagFullMsg] = useState(false);
@@ -257,7 +259,7 @@ export function BagPanel() {
                 รวม <b className="text-white">{quickSellPreview.totalCount}</b> ชิ้น
               </span>
               <span className="font-mono text-sm font-bold text-amber-300">
-                +{quickSellPreview.totalZeny.toLocaleString()} Zeny
+                +{quickSellPreview.totalZeny.toLocaleString()} Zold
               </span>
             </div>
 
@@ -303,7 +305,7 @@ export function BagPanel() {
               <div className="ro-inset p-2 text-[11px] text-slate-200">{m.desc}</div>
               <div className="flex justify-between text-[11px] text-slate-300">
                 <span>ราคาขาย</span>
-                <span className="font-mono font-bold text-amber-300">{m.sellPrice} Zeny/ชิ้น</span>
+                <span className="font-mono font-bold text-amber-300">{m.sellPrice} Zold/ชิ้น</span>
               </div>
               <div className="flex items-center justify-between gap-2 border-t border-slate-600/60 pt-2">
                 <button type="button" onClick={() => setSelected(null)} className="ro-menu-btn px-2.5 py-1 text-[11px] font-semibold">
@@ -413,6 +415,21 @@ export function BagPanel() {
               )}
             </div>
 
+            {inst.affixes && inst.affixes.length > 0 && (
+              <div className="ro-inset space-y-0.5 p-2 text-[10px] text-sky-200">
+                <div className="font-bold text-slate-300">ออฟชันสุ่ม (3 Affixes)</div>
+                {inst.affixes.map((a, idx) => {
+                  const meta = AFFIX_DEFS[a.id];
+                  return (
+                    <div key={idx} className="flex justify-between">
+                      <span>• {meta.label}</span>
+                      <span className="font-mono font-bold text-amber-200">+{a.value}{meta.unit === '%' ? '%' : ''}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
             {isBag && equippedSameInst && (
               <div className="text-[10px] text-slate-400">
                 เทียบกับที่ใส่อยู่: {EQUIPMENT[equippedSameInst.itemId].icon} {EQUIPMENT[equippedSameInst.itemId].name}
@@ -516,21 +533,31 @@ export function BagPanel() {
 
       {/* ช่องสวมใส่อุปกรณ์ 7 ช่อง */}
       <div>
-        <div className="mb-1 flex items-center justify-between">
+        <div className="mb-1 flex items-center justify-between gap-1">
           <span className="text-[11px] font-bold text-slate-300">🛡️ อุปกรณ์สวมใส่ (7 ช่อง)</span>
-          <button
-            type="button"
-            onClick={() => setBlacksmithOpen(true)}
-            className="ro-menu-btn px-2 py-0.5 text-[10px] font-bold active:scale-95"
-          >
-            ⚒️ โรงตีเหล็ก
-          </button>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setCraftingOpen(true)}
+              className="ro-menu-btn px-1.5 py-0.5 text-[10px] font-bold active:scale-95"
+            >
+              🔨 คราฟต์
+            </button>
+            <button
+              type="button"
+              onClick={() => setBlacksmithOpen(true)}
+              className="ro-menu-btn px-1.5 py-0.5 text-[10px] font-bold active:scale-95"
+            >
+              ⚒️ โรงตีเหล็ก
+            </button>
+          </div>
         </div>
         <div className="grid grid-cols-4 gap-1">
           {EQUIP_SLOTS.map((slot) => {
             const inst = hero.equipped[slot];
             const def = inst ? EQUIPMENT[inst.itemId] : null;
             const slotMeta = SLOT_INFO[slot];
+            const slotEnh = hero.slotEnhanceLevels?.[slot] ?? 0;
             return (
               <button
                 key={slot}
@@ -541,9 +568,9 @@ export function BagPanel() {
                   def ? RARITY_CARD_BG[def.rarity] : 'border-dashed border-slate-600/70 bg-blue-950/30 opacity-75'
                 }`}
               >
-                {inst && (inst.enhanceLevel > 0 || inst.refineLevel > 0) && (
+                {(slotEnh > 0 || (inst && inst.refineLevel > 0)) && (
                   <span className="absolute right-0.5 top-0.5 rounded bg-amber-500/90 px-1 text-[8px] font-bold text-black">
-                    {inst.refineLevel > 0 ? `R+${inst.refineLevel}` : `E+${inst.enhanceLevel}`}
+                    {inst && inst.refineLevel > 0 ? `R+${inst.refineLevel}` : `E+${slotEnh}`}
                   </span>
                 )}
                 <div className="text-base leading-none">{def ? def.icon : slotMeta.icon}</div>

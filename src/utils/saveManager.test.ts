@@ -85,7 +85,7 @@ describe('saveManager', () => {
     const res1 = loadGame();
     expect(res1.status).toBe('ok');
     if (res1.status === 'ok') {
-      expect(res1.data.saveVersion).toBe(6);
+      expect(res1.data.saveVersion).toBe(7);
       expect(res1.data.hero.zeny).toBe(250);
       expect(res1.data.hero.equipped).toEqual({
         weapon: null,
@@ -118,7 +118,7 @@ describe('saveManager', () => {
     const res2 = loadGame();
     expect(res2.status).toBe('ok');
     if (res2.status === 'ok') {
-      expect(res2.data.saveVersion).toBe(6);
+      expect(res2.data.saveVersion).toBe(7);
       expect(res2.data.hero.equipped.weapon?.itemId).toBe('wpn_iron_blade');
       expect(res2.data.hero.equipped.weapon?.enhanceLevel).toBe(0);
       expect(res2.data.hero.inventory[0]?.itemId).toBe('wpn_short_bow');
@@ -145,11 +145,12 @@ describe('saveManager', () => {
     const res = loadGame();
     expect(res.status).toBe('ok');
     if (res.status === 'ok') {
-      expect(res.data.saveVersion).toBe(6);
+      expect(res.data.saveVersion).toBe(7);
       expect(res.data.hero.equipped.weapon).toEqual(weaponInst);
       expect(res.data.hero.equipped.wing).toBeNull();
       expect(res.data.hero.equipped.hat).toBeNull();
       expect(res.data.hero.equipped.pants).toBeNull();
+      expect(res.data.hero.slotEnhanceLevels.weapon).toBe(2);
     }
   });
 

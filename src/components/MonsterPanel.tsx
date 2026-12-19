@@ -153,7 +153,7 @@ export function MonsterPanel() {
                 <span>FLEE <b className="font-mono text-slate-100">{m.flee}</b></span>
                 <span>ตีทุก <b className="font-mono text-slate-100">{m.interval}s</b></span>
                 <span>EXP <b className="font-mono text-emerald-300">{m.exp}</b></span>
-                <span>Zeny <b className="font-mono text-amber-200">{m.zeny}</b></span>
+                <span>Zold <b className="font-mono text-amber-200">{m.zeny}</b></span>
               </div>
 
               {isOpen && (

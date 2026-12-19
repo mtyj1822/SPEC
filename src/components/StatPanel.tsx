@@ -49,7 +49,7 @@ export function StatPanel() {
 
   const rows: [string, string][] = [
     ['Max HP', String(Math.floor(d.maxHp))], ['Max MP', String(Math.floor(d.maxMp))],
-    ['ATK', f1(d.atk)], ['RATK', f1(d.ratk)], ['MATK', f1(d.matk)], ['DEF', String(d.def)],
+    ['ATK', f1(d.atk)], ['MATK', f1(d.matk)], ['DEF', String(d.def)],
     ['ASPD', `${d.aspd.toFixed(2)}/วิ`], ['FLEE', `${f1(d.flee)}%`], ['HIT', f1(d.hit)],
     ['CRIT', `${f1(d.crit)}%`], ['CRIT DMG', `×${d.critDmg.toFixed(2)}`], ['ลดคูลดาวน์', `${f1(d.cdr)}%`],
     ['ฟื้น HP/วิ', f1(d.hpRegen)], ['ฟื้น MP/วิ', f1(d.mpRegen)],
