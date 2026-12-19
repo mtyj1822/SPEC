@@ -59,7 +59,7 @@ export function SystemPanel() {
             {cloudSyncError && <div className="text-[10px] text-red-400">{cloudSyncError}</div>}
             <div className="flex gap-1.5">
               <button type="button" onClick={() => void syncCloudNow()} className="ro-menu-btn px-2.5 py-1 text-[10px] font-semibold">
-                ซิงค์ขึ้น Cloud
+                บันทึกขึ้นเซิร์ฟเวอร์
               </button>
               <button type="button" onClick={() => void signOut()} className="rounded bg-slate-700 px-2.5 py-1 text-[10px] font-semibold text-white">
                 ออกจากระบบ

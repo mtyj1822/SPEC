@@ -95,3 +95,22 @@ export async function invokeServerUpgradeRoll(
   if (error || !data?.ok || typeof data.serverRoll !== 'number') return null;
   return data.serverRoll;
 }
+
+export async function invokeGameAction(
+  action: 'init' | 'save_progress' | 'reset_game',
+  payload?: { saveData?: SaveData },
+): Promise<{ ok: boolean; saveData?: SaveData; error?: string }> {
+  if (!supabase) return { ok: false, error: 'Supabase not configured' };
+  const { data, error } = await supabase.functions.invoke('game-action', {
+    body: { action, ...(payload ?? {}) },
+  });
+  if (error) return { ok: false, error: error.message };
+  if (!data?.ok) return { ok: false, error: data?.error ?? 'Action failed' };
+  if (data.saveData) {
+    const migrated = migrateSave(data.saveData);
+    const err = validate(migrated);
+    if (err) return { ok: false, error: err };
+    return { ok: true, saveData: migrated as SaveData };
+  }
+  return { ok: true };
+}

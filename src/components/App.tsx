@@ -10,6 +10,8 @@ import { OfflineModal } from './modals/OfflineModal';
 import { BlacksmithModal } from './modals/BlacksmithModal';
 import { SkillTreeModal } from './modals/SkillTreeModal';
 import { AdminDashboardModal } from './modals/AdminDashboardModal';
+import { AuthGate } from './AuthGate';
+import { isSupabaseConfigured } from '../lib/supabase';
 import { BALANCE } from '../data/balance';
 
 function GameCanvas() {
@@ -39,6 +41,8 @@ export default function App() {
   const setPaused = useGame((s) => s.setPaused);
   const checkHiddenReturn = useGame((s) => s.checkHiddenReturn);
   const initAuth = useGame((s) => s.initAuth);
+  const authUser = useGame((s) => s.authUser);
+  const authLoading = useGame((s) => s.authLoading);
   const isAdmin = useGame((s) => s.isAdmin);
   const hiddenAtRef = useRef<number | null>(null);
   useEffect(() => {
@@ -64,6 +68,10 @@ export default function App() {
       window.removeEventListener('beforeunload', onUnload);
     };
   }, [setPaused, checkHiddenReturn, initAuth]);
+
+  if (isSupabaseConfigured && (authLoading || !authUser)) {
+    return <AuthGate />;
+  }
 
   return (
     <div className="mx-auto flex h-[100dvh] w-full max-w-[480px] flex-col bg-[#0b1222] select-none shadow-[0_0_0_2px_#b48a3e]">

@@ -31,6 +31,10 @@ src/
 │   ├── balance.ts, stats.ts, skills.ts, skillTree.ts, monsters.ts, floors.ts
 │   ├── equipment.ts, materials.ts, upgrade.ts
 │   └── dataRegistry.ts, dataRegistry.test.ts
+├── lib/
+│   └── supabase.ts
+├── services/
+│   └── cloudSave.ts
 ├── store/
 │   └── gameStore.ts
 ├── utils/
@@ -43,7 +47,7 @@ src/
 │   ├── scenes/BattleScene.ts
 │   └── utils/pixelSprites.ts
 └── components/
-    ├── App.tsx, HeroHeader.tsx, TopFloorBar.tsx, SkillBar.tsx, BottomTabs.tsx
+    ├── App.tsx, AuthGate.tsx, HeroHeader.tsx, TopFloorBar.tsx, SkillBar.tsx, BottomTabs.tsx
     ├── StatPanel.tsx, MonsterPanel.tsx, SkillAndPotion.tsx, BattlePanel.tsx, BagPanel.tsx, SystemPanel.tsx
     └── modals/
         ├── AdminDashboardModal.tsx
@@ -68,7 +72,7 @@ src/
 7. ตรรกะสำคัญ (`combat.ts`, `offlineCalculator.ts`, `upgradeEngine.ts`) ต้องเป็น Pure Function ที่แยกจาก UI และมี Unit Test ครอบคลุม
 
 ## 6. ขอบเขตงาน Milestone 4 (Supabase & Security — เสร็จแล้ว)
-- [x] **Auth & Cloud Save:** ตาราง `player_saves` เก็บก้อนเซฟ `v5` รองรับการย้ายข้อมูลจาก `localStorage` ขึ้น Cloud ครั้งแรกเมื่อล็อกอิน (`src/services/cloudSave.ts`, `src/lib/supabase.ts`)
+- [x] **Auth & Cloud Save (Online-Only):** บังคับ Login (`AuthGate.tsx`) ก่อนเข้าเล่น, ตาราง `player_saves` ล็อก RLS ให้ Client อ่านได้อย่างเดียว (`002_online_strict_rls.sql`), บันทึก/สร้างเซฟใหม่/รีเซ็ตผ่าน Edge Function `game-action` เท่านั้น
 - [x] **สิทธิ์แพ็ครายเดือน:** ตาราง `user_subscriptions` + RPC `has_active_monthly_pass` ตรวจสอบสิทธิ์ Monthly Pass (8 ชม.) จากฝั่ง Server
 - [x] **Server Validation:** เชื่อม Edge Functions `claim-offline` (Server Clock) และ `upgrade-gear` (Server RNG) ใน `src/store/gameStore.ts`
 - [x] **กั้นสิทธิ์เมนูพัฒนา:** ซ่อน `AdminDashboardModal.tsx`, เครื่องมือ QA และสวิตช์ทดสอบ Monthly Pass จากผู้เล่นทั่วไป ให้เข้าได้เฉพาะ `import.meta.env.DEV` หรือบัญชี Role `admin` บน `user_roles`
