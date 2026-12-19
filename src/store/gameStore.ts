@@ -125,10 +125,17 @@ function initial(): {
   offlineSession: OfflineSession | null;
   pendingOfflineReward: OfflineReward | null;
 } {
-  const loaded = loadGame();
   const hero = createHero();
   const settings = createSettings();
   const progress = createProgress();
+  if (isSupabaseConfigured) {
+    // โหมด Online-Only: ห้ามอ่าน localStorage หรือคำนวณรางวัลออฟไลน์จากเซฟเก่าในเครื่อง
+    const battle = createBattle();
+    const world: World = { hero, settings, progress, battle };
+    startFloor(world, false);
+    return { world, blocked: null, offlineSession: null, pendingOfflineReward: null };
+  }
+  const loaded = loadGame();
   let blocked: GameState['saveBlocked'] = null;
   let savedKills = 0;
   let offlineSession: OfflineSession | null = null;
@@ -261,6 +268,7 @@ export const useGame = create<GameState>((set, get) => {
       settings: { ...w.settings },
       progress: { ...w.progress },
       offlineSession: d.offlineSession ?? null,
+      pendingOfflineReward: null,
       view: buildView(w),
     });
   };
