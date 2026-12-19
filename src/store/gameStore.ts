@@ -4,7 +4,7 @@ import { BALANCE } from '../data/balance';
 import { createEquipInstance, EQUIPMENT_IDS, type EquipInstance, type EquipSlot } from '../data/equipment';
 import { MATERIAL_IDS } from '../data/materials';
 import { ALL_SKILL_IDS, SKILLS, type AnySkillId, type SkillId } from '../data/skills';
-import { derive, allocateStat, castSkill, challengeBoss as engineChallengeBoss, createBattle, createHero, createMonsterKills, createProgress, createSettings, equipItem as engineEquipItem, getFreeBagSlots, grantOfflineRewards, moveSkillPriority as engineMoveSkillPriority, pushLog, reorderSkillSlot as engineReorderSkillSlot, resetSkills as engineResetSkills, selectFloor as engineSelectFloor, sellItem as engineSellItem, sellItemsByRarity as engineSellItemsByRarity, sellMaterial as engineSellMaterial, setEquippedSkillSlot as engineSetSkillSlot, startFloor, step, syncUnlockedSkills, unequipItem as engineUnequipItem, upgradeSkill as engineUpgradeSkill, type Battle, type BattleLog, type Hero, type Phase, type Progress, type Settings, type World } from '../game/battleEngine';
+import { derive, allocateStat, castSkill, challengeBoss as engineChallengeBoss, createBattle, createHero, createMonsterKills, createProgress, createSettings, equipItem as engineEquipItem, getFreeBagSlots, grantOfflineRewards, moveSkillPriority as engineMoveSkillPriority, pushLog, reorderSkillSlot as engineReorderSkillSlot, resetSkills as engineResetSkills, salvageItem as engineSalvageItem, salvageItemsByRarity as engineSalvageItemsByRarity, selectFloor as engineSelectFloor, sellItem as engineSellItem, sellItemsByRarity as engineSellItemsByRarity, sellMaterial as engineSellMaterial, setEquippedSkillSlot as engineSetSkillSlot, startFloor, step, syncUnlockedSkills, unequipItem as engineUnequipItem, upgradeSkill as engineUpgradeSkill, type Battle, type BattleLog, type Hero, type Phase, type Progress, type Settings, type World } from '../game/battleEngine';
 import type { Rarity } from '../data/equipment';
 import type { MaterialId } from '../data/materials';
 import type { StatKey } from '../data/stats';
@@ -45,6 +45,7 @@ interface GameState {
   blacksmithOpen: boolean;
   skillTreeOpen: boolean;
   dashboardOpen: boolean;
+  leaderboardOpen: boolean;
   saveBlocked: { reason: string; raw: string } | null;
   lastSavedAt: number | null;
   saveFailed: boolean;
@@ -69,6 +70,8 @@ interface GameState {
   unequipItem: (slot: EquipSlot) => boolean;
   sellItem: (bagIndex: number) => void;
   sellByRarity: (rarities: Rarity[] | 'common' | 'uncommon') => { count: number; zeny: number };
+  salvageItem: (bagIndex: number) => { ok: boolean; materials: Partial<Record<MaterialId, number>> };
+  salvageByRarity: (rarities: Rarity[]) => { count: number; materials: Partial<Record<MaterialId, number>> };
   sellMaterial: (id: MaterialId, qty?: number) => number;
   setSkillSlot: (slotIndex: 0 | 1 | 2 | 3, skillId: SkillId | null) => void;
   reorderSkillSlot: (slotIndex: 0 | 1 | 2 | 3, dir: -1 | 1) => void;
@@ -85,6 +88,7 @@ interface GameState {
   setBlacksmithOpen: (open: boolean) => void;
   setSkillTreeOpen: (open: boolean) => void;
   setDashboardOpen: (open: boolean) => void;
+  setLeaderboardOpen: (open: boolean) => void;
   refreshView: () => void;
   startOfflineFarm: (floor: number) => void;
   wakeFromOfflineFarm: () => void;
@@ -286,6 +290,7 @@ export const useGame = create<GameState>((set, get) => {
     blacksmithOpen: false,
     skillTreeOpen: false,
     dashboardOpen: false,
+    leaderboardOpen: false,
     saveBlocked: init.blocked,
     lastSavedAt: null,
     saveFailed: false,
@@ -455,6 +460,32 @@ export const useGame = create<GameState>((set, get) => {
       const w = world();
       const res = engineSellItemsByRarity(w, rarities);
       if (res.count > 0) { publish(); persist(); }
+      return res;
+    },
+
+    salvageItem: (bagIndex) => {
+      const w = world();
+      const res = engineSalvageItem(w, bagIndex, rng);
+      if (res.ok) {
+        publish();
+        persist();
+        if (get().authUser && supabase) {
+          void invokeGameAction('log_salvage', { details: { count: 1, materials: res.materials } });
+        }
+      }
+      return res;
+    },
+
+    salvageByRarity: (rarities) => {
+      const w = world();
+      const res = engineSalvageItemsByRarity(w, rarities, rng);
+      if (res.count > 0) {
+        publish();
+        persist();
+        if (get().authUser && supabase) {
+          void invokeGameAction('log_salvage', { details: { count: res.count, rarities, materials: res.materials } });
+        }
+      }
       return res;
     },
 
@@ -661,6 +692,7 @@ export const useGame = create<GameState>((set, get) => {
     setBlacksmithOpen: (open) => set({ blacksmithOpen: open }),
     setSkillTreeOpen: (open) => set({ skillTreeOpen: open }),
     setDashboardOpen: (open) => set({ dashboardOpen: open }),
+    setLeaderboardOpen: (open) => set({ leaderboardOpen: open }),
     refreshView: () => { publish(); },
 
     startOfflineFarm: (floor) => {

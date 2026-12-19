@@ -10,6 +10,7 @@ import { OfflineModal } from './modals/OfflineModal';
 import { BlacksmithModal } from './modals/BlacksmithModal';
 import { SkillTreeModal } from './modals/SkillTreeModal';
 import { AdminDashboardModal } from './modals/AdminDashboardModal';
+import { LeaderboardModal } from './modals/LeaderboardModal';
 import { AuthGate } from './AuthGate';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { BALANCE } from '../data/balance';
@@ -90,6 +91,7 @@ export default function App() {
       <OfflineModal />
       <BlacksmithModal />
       <SkillTreeModal />
+      <LeaderboardModal />
       {(import.meta.env.DEV || isAdmin) && <AdminDashboardModal />}
     </div>
   );

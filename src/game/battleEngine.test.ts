@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createWorld, startFloor, challengeBoss, selectFloor, step, allocateStat, derive, equipItem, unequipItem, sellItem, sellItemsByRarity, sellMaterial, getUsedBagSlots, reorderSkillSlot, moveSkillPriority, upgradeSkill, resetSkills, getHeroAttackType, castSkill, syncUnlockedSkills } from './battleEngine';
+import { createWorld, startFloor, challengeBoss, selectFloor, step, allocateStat, derive, equipItem, unequipItem, sellItem, sellItemsByRarity, sellMaterial, salvageItem, salvageItemsByRarity, rollSalvageRewards, getUsedBagSlots, reorderSkillSlot, moveSkillPriority, upgradeSkill, resetSkills, getHeroAttackType, castSkill, syncUnlockedSkills } from './battleEngine';
 import { BALANCE } from '../data/balance';
 import { createEquipInstance } from '../data/equipment';
 import { formatFloor, getFloorBossKind, getFloorQuota, parseFloor, pickFloorMonster } from '../data/floors';
@@ -399,5 +399,51 @@ describe('floor quota & boss challenge', () => {
     expect(moveSkillPriority(w, 'fire_bolt', -1)).toBe(true);
     step(w, 0.01, () => 0.5);
     expect(w.battle.events.some((e) => e.t === 'skill' && e.id === 'fire_bolt')).toBe(true);
+  });
+
+  it('salvages equipment into monster materials by rarity, never drops Ori/Eru, and protects upgraded gear', () => {
+    expect(rollSalvageRewards('common', () => 0.5)).toEqual({ mat_enhance_t1: 1 });
+    expect(rollSalvageRewards('uncommon', () => 0.1)).toEqual({ mat_enhance_t1: 2, mat_enhance_t2: 1 });
+    expect(rollSalvageRewards('uncommon', () => 0.5)).toEqual({ mat_enhance_t1: 2 });
+    expect(rollSalvageRewards('rare', () => 0.1)).toEqual({ mat_enhance_t2: 2 });
+
+    const w = createWorld();
+    const enhItem = createEquipInstance('wpn_wood_sword');
+    enhItem.enhanceLevel = 1;
+    const refItem = createEquipInstance('wpn_wood_sword');
+    refItem.refineLevel = 1;
+
+    w.hero.inventory = [
+      createEquipInstance('wpn_wood_sword'), // common
+      createEquipInstance('wpn_iron_blade'), // uncommon
+      createEquipInstance('acc_lucky_ring'), // rare
+      enhItem,
+      refItem,
+    ];
+
+    // Upgraded items cannot be salvaged individually
+    expect(salvageItem(w, 3, () => 0.5)).toEqual({ ok: false, materials: {} });
+    expect(salvageItem(w, 4, () => 0.5)).toEqual({ ok: false, materials: {} });
+    expect(w.hero.inventory.length).toBe(5);
+
+    // Salvage common item
+    const single = salvageItem(w, 0, () => 0.5);
+    expect(single).toEqual({ ok: true, materials: { mat_enhance_t1: 1 } });
+    expect(w.hero.materials.mat_enhance_t1).toBe(1);
+    expect(w.hero.inventory.length).toBe(4);
+
+    // Bulk salvage uncommon + rare (rng 0.1 triggers 20% bonus T2 on uncommon)
+    const bulk = salvageItemsByRarity(w, ['uncommon', 'rare'], () => 0.1);
+    expect(bulk).toEqual({
+      count: 2,
+      materials: { mat_enhance_t1: 2, mat_enhance_t2: 3 },
+    });
+    expect(w.hero.materials.mat_enhance_t1).toBe(3);
+    expect(w.hero.materials.mat_enhance_t2).toBe(3);
+    // Upgraded items remain untouched
+    expect(w.hero.inventory.length).toBe(2);
+    // Never drops Ori or Eru
+    expect(w.hero.materials.ore_ori_t1).toBe(0);
+    expect(w.hero.materials.ore_eru_t1).toBe(0);
   });
 });

@@ -49,11 +49,35 @@ Deno.serve(async (req) => {
   const capSeconds = hasPass ? PASS_CAP_SECONDS : FREE_CAP_SECONDS;
   const seconds = Math.min(rawElapsed, capSeconds);
 
-  // อัปเดต last_server_seen_at ทันทีเพื่อป้องกันการกดรับซ้ำ (Double Claim)
-  await supabase
-    .from('player_saves')
-    .update({ last_server_seen_at: new Date(now).toISOString(), updated_at: new Date(now).toISOString() })
-    .eq('user_id', userId);
+  const sd = saveRow.save_data as Record<string, any> | null;
+  const highestClearedFloor = Math.max(0, Math.floor(Number(sd?.highestClearedFloor ?? 0)));
+  const heroLevel = Math.max(1, Math.floor(Number(sd?.hero?.level ?? 1)));
+  const zeny = Math.max(0, Math.floor(Number(sd?.hero?.zeny ?? 0)));
+  const nowIso = new Date(now).toISOString();
+
+  // อัปเดต last_server_seen_at ทันทีเพื่อป้องกันการกดรับซ้ำ (Double Claim) พร้อมซิงค์คอลัมน์ Leaderboard
+  await Promise.all([
+    supabase
+      .from('player_saves')
+      .update({
+        highest_cleared_floor: highestClearedFloor,
+        hero_level: heroLevel,
+        zeny,
+        last_server_seen_at: nowIso,
+        updated_at: nowIso,
+      })
+      .eq('user_id', userId),
+    supabase.from('action_logs').insert({
+      user_id: userId,
+      action_type: 'claim_offline',
+      payload: {
+        elapsedSeconds: seconds,
+        capSeconds,
+        capped: rawElapsed >= capSeconds,
+        isMonthlyPass: Boolean(hasPass),
+      },
+    }),
+  ]);
 
   return new Response(
     JSON.stringify({

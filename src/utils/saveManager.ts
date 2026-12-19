@@ -138,6 +138,25 @@ export function migrateSave(d: any): any {
       settings: { ...s, autoSkill, skillPriority: Array.isArray(s.skillPriority) ? s.skillPriority : [...SKILL_ORDER] },
     };
   }
+  if (cur.saveVersion === 5) {
+    const h = cur.hero && typeof cur.hero === 'object' ? cur.hero : {};
+    const equippedV6 = createEquippedGear();
+    if (h.equipped && typeof h.equipped === 'object') {
+      for (const slot of EQUIP_SLOTS) {
+        const val = h.equipped[slot];
+        if (isEquipInstance(val)) equippedV6[slot] = val;
+        else if (isEquipmentId(val)) equippedV6[slot] = createEquipInstance(val);
+      }
+    }
+    cur = {
+      ...cur,
+      saveVersion: 6,
+      hero: {
+        ...h,
+        equipped: equippedV6,
+      },
+    };
+  }
   if (cur && typeof cur === 'object' && cur.settings && typeof cur.settings === 'object' && !Array.isArray(cur.settings.skillPriority)) {
     cur = { ...cur, settings: { ...cur.settings, skillPriority: [...SKILL_ORDER] } };
   }

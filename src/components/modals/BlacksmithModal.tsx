@@ -6,6 +6,15 @@ import { getEnhancePreview, getRefinePreview } from '../../utils/upgradeEngine';
 
 type Tab = 'enhance' | 'refine';
 
+type ForgeResultState = {
+  status: 'success' | 'fail_keep' | 'fail_drop';
+  title: string;
+  detail: string;
+} | null;
+
+const FORGE_DELAY_MS = 1400;
+const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
 function formatVal(key: keyof EquipBonuses, val: number): string {
   if (key === 'maxHpPct') return `${Math.round(val * 100)}%`;
   if (key === 'critDmg') return `×${val.toFixed(2)}`;
@@ -33,8 +42,8 @@ export function BlacksmithModal() {
   const [tab, setTab] = useState<Tab>('enhance');
   const [target, setTarget] = useState<GearTarget | null>({ kind: 'equipped', slot: 'weapon' });
   const [useProtection, setUseProtection] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [resultMsg, setResultMsg] = useState<{ text: string; ok: boolean } | null>(null);
+  const [isForging, setIsForging] = useState(false);
+  const [forgeResult, setForgeResult] = useState<ForgeResultState>(null);
 
   const allItems = useMemo(() => {
     const list: { key: string; target: GearTarget; inst: EquipInstance; equipped: boolean }[] = [];
@@ -88,7 +97,7 @@ export function BlacksmithModal() {
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3"
-      onClick={() => setOpen(false)}
+      onClick={() => { if (!isForging) setOpen(false); }}
     >
       <div
         className="ro-window ro-skin flex max-h-[88vh] w-full max-w-[390px] flex-col overflow-hidden shadow-xl"
@@ -98,7 +107,12 @@ export function BlacksmithModal() {
           <span>⚒️ โรงตีเหล็ก (Blacksmith)</span>
           <div className="flex items-center gap-2">
             <span className="font-mono text-[10px] text-amber-200">🪙 {hero.zeny.toLocaleString()}</span>
-            <button type="button" onClick={() => setOpen(false)} className="text-[11px] opacity-90 hover:opacity-100">
+            <button
+              type="button"
+              disabled={isForging}
+              onClick={() => setOpen(false)}
+              className="text-[11px] opacity-90 hover:opacity-100 disabled:opacity-40"
+            >
               ✕
             </button>
           </div>
@@ -121,8 +135,9 @@ export function BlacksmithModal() {
                     <button
                       key={entry.key}
                       type="button"
-                      onClick={() => { setTarget(entry.target); setResultMsg(null); }}
-                      className={`shrink-0 rounded border-2 px-2 py-1 text-left transition active:scale-95 ${
+                      disabled={isForging}
+                      onClick={() => { setTarget(entry.target); setForgeResult(null); }}
+                      className={`shrink-0 rounded border-2 px-2 py-1 text-left transition active:scale-95 disabled:opacity-60 ${
                         isSel ? 'border-amber-400 bg-amber-950/60' : 'border-slate-600 bg-slate-800/75'
                       }`}
                     >
@@ -149,15 +164,17 @@ export function BlacksmithModal() {
               <div className="grid grid-cols-2 gap-1.5">
                 <button
                   type="button"
-                  onClick={() => { setTab('enhance'); setResultMsg(null); }}
-                  className={`ro-menu-btn py-1.5 text-xs font-bold ${tab === 'enhance' ? 'active' : ''}`}
+                  disabled={isForging}
+                  onClick={() => { setTab('enhance'); setForgeResult(null); }}
+                  className={`ro-menu-btn py-1.5 text-xs font-bold disabled:opacity-60 ${tab === 'enhance' ? 'active' : ''}`}
                 >
                   🔨 Enhance (+{activeInst.enhanceLevel})
                 </button>
                 <button
                   type="button"
-                  onClick={() => { setTab('refine'); setResultMsg(null); }}
-                  className={`ro-menu-btn py-1.5 text-xs font-bold ${tab === 'refine' ? 'active' : ''}`}
+                  disabled={isForging}
+                  onClick={() => { setTab('refine'); setForgeResult(null); }}
+                  className={`ro-menu-btn py-1.5 text-xs font-bold disabled:opacity-60 ${tab === 'refine' ? 'active' : ''}`}
                 >
                   ✨ Refine (+{activeInst.refineLevel})
                 </button>
@@ -216,19 +233,30 @@ export function BlacksmithModal() {
 
                   <button
                     type="button"
-                    disabled={!enhPreview.canUpgrade || busy}
+                    disabled={!enhPreview.canUpgrade || isForging}
                     onClick={async () => {
-                      setBusy(true);
+                      setIsForging(true);
+                      setForgeResult(null);
                       try {
-                        const res = await enhanceGear(activeTarget);
-                        setResultMsg({ text: res.logText, ok: res.success });
+                        const [res] = await Promise.all([enhanceGear(activeTarget), delay(FORGE_DELAY_MS)]);
+                        if (!res.executed) {
+                          setForgeResult({ status: 'fail_keep', title: 'ไม่สามารถตีบวกได้', detail: res.logText });
+                        } else if (res.success) {
+                          setForgeResult({ status: 'success', title: `สำเร็จ! +${enhPreview.targetLevel}`, detail: res.logText });
+                        } else {
+                          setForgeResult({ status: 'fail_keep', title: 'ล้มเหลว (ระดับคงเดิม)', detail: res.logText });
+                        }
                       } finally {
-                        setBusy(false);
+                        setIsForging(false);
                       }
                     }}
                     className="w-full rounded bg-emerald-600 py-2 text-xs font-bold text-white shadow disabled:bg-slate-600 disabled:text-slate-300 active:scale-95"
                   >
-                    {enhPreview.isMax ? 'ระดับสูงสุดแล้ว' : `ตี Enhance +${enhPreview.targetLevel}`}
+                    {isForging
+                      ? '⚒️ กำลังตีบวก...'
+                      : enhPreview.isMax
+                        ? 'ระดับสูงสุดแล้ว'
+                        : `ตี Enhance +${enhPreview.targetLevel}`}
                   </button>
                 </div>
               )}
@@ -307,30 +335,59 @@ export function BlacksmithModal() {
 
                   <button
                     type="button"
-                    disabled={!refPreview.canUpgrade || busy}
+                    disabled={!refPreview.canUpgrade || isForging}
                     onClick={async () => {
-                      setBusy(true);
+                      setIsForging(true);
+                      setForgeResult(null);
                       try {
-                        const res = await refineGear(activeTarget, useProtection);
-                        setResultMsg({ text: res.logText, ok: res.outcome === 'success' });
+                        const [res] = await Promise.all([refineGear(activeTarget, useProtection), delay(FORGE_DELAY_MS)]);
+                        if (!res.executed) {
+                          setForgeResult({ status: 'fail_keep', title: 'ไม่สามารถตีบวกได้', detail: res.logText });
+                        } else if (res.outcome === 'success') {
+                          setForgeResult({ status: 'success', title: `สำเร็จ! +${refPreview.targetLevel}`, detail: res.logText });
+                        } else if (res.outcome === 'fail_drop') {
+                          setForgeResult({ status: 'fail_drop', title: `ล้มเหลว! ลดเหลือ +${refPreview.dropToLevel}`, detail: res.logText });
+                        } else {
+                          setForgeResult({ status: 'fail_keep', title: 'ล้มเหลว (ระดับคงเดิม)', detail: res.logText });
+                        }
                       } finally {
-                        setBusy(false);
+                        setIsForging(false);
                       }
                     }}
                     className="w-full rounded bg-emerald-600 py-2 text-xs font-bold text-white shadow disabled:bg-slate-600 disabled:text-slate-300 active:scale-95"
                   >
-                    {refPreview.isMax ? 'ระดับสูงสุดแล้ว' : `ตี Refine +${refPreview.targetLevel}`}
+                    {isForging
+                      ? '⚒️ กำลังตีบวก...'
+                      : refPreview.isMax
+                        ? 'ระดับสูงสุดแล้ว'
+                        : `ตี Refine +${refPreview.targetLevel}`}
                   </button>
                 </div>
               )}
 
-              {resultMsg && (
+              {isForging && (
+                <div className="forge-charge-anim flex items-center justify-center gap-2 rounded border-2 border-amber-400 bg-amber-950/50 px-3 py-2.5 text-center">
+                  <span className="forge-hammer-anim text-lg">🔨</span>
+                  <span className="text-xs font-bold text-amber-200">กำลังหลอมตีบวก...</span>
+                  <span className="text-sm text-amber-300">✨</span>
+                </div>
+              )}
+
+              {!isForging && forgeResult && (
                 <div
-                  className={`rounded px-2 py-1.5 text-center text-[11px] font-bold ${
-                    resultMsg.ok ? 'bg-emerald-600/15 text-emerald-700' : 'bg-red-600/15 text-red-700'
+                  className={`rounded border-2 px-2.5 py-2 text-center ${
+                    forgeResult.status === 'success'
+                      ? 'forge-success-anim border-amber-400 bg-amber-500/20 text-amber-200'
+                      : forgeResult.status === 'fail_drop'
+                        ? 'forge-fail-drop-anim border-red-500 bg-red-900/40 text-red-200'
+                        : 'forge-fail-keep-anim border-orange-400/70 bg-slate-700/60 text-orange-200'
                   }`}
                 >
-                  {resultMsg.text}
+                  <div className="text-xs font-bold">
+                    {forgeResult.status === 'success' ? '✨ ' : forgeResult.status === 'fail_drop' ? '💥 ' : '💨 '}
+                    {forgeResult.title}
+                  </div>
+                  <div className="mt-0.5 text-[10px] opacity-90">{forgeResult.detail}</div>
                 </div>
               )}
             </>

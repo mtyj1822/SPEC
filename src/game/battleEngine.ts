@@ -715,6 +715,91 @@ export function sellItemsByRarity(w: World, rarities: Rarity[] | 'common' | 'unc
   return { count, zeny };
 }
 
+/** คำนวณวัสดุมอนสเตอร์ที่ได้จากการย่อยอุปกรณ์ตาม rarity (ไม่ดรอป Ori/Eru) */
+export function rollSalvageRewards(rarity: Rarity, rng: Rng): Partial<Record<MaterialId, number>> {
+  const rewards: Partial<Record<MaterialId, number>> = {};
+  if (rarity === 'common') {
+    const cfg = BALANCE.salvageRewards.common;
+    rewards[cfg.matId] = cfg.qty;
+  } else if (rarity === 'uncommon') {
+    const cfg = BALANCE.salvageRewards.uncommon;
+    rewards[cfg.matId] = cfg.qty;
+    if (rng() < cfg.bonusChance) {
+      rewards[cfg.bonusMatId] = (rewards[cfg.bonusMatId] ?? 0) + cfg.bonusQty;
+    }
+  } else {
+    const cfg = BALANCE.salvageRewards.rare;
+    rewards[cfg.matId] = cfg.qty;
+  }
+  return rewards;
+}
+
+function formatMaterialRewardSummary(materials: Partial<Record<MaterialId, number>>): string {
+  return (Object.entries(materials) as [MaterialId, number][])
+    .filter(([, qty]) => qty > 0)
+    .map(([id, qty]) => `${MATERIALS[id].icon} ${MATERIALS[id].name} ×${qty}`)
+    .join(', ');
+}
+
+/** ย่อยอุปกรณ์ 1 ชิ้นจากกระเป๋าเป็นวัสดุมอนสเตอร์ (ห้ามย่อยของที่ตีบวกแล้ว) */
+export function salvageItem(
+  w: World,
+  bagIndex: number,
+  rng: Rng = Math.random,
+): { ok: boolean; materials: Partial<Record<MaterialId, number>> } {
+  const h = w.hero;
+  if (bagIndex < 0 || bagIndex >= h.inventory.length) return { ok: false, materials: {} };
+  const inst = h.inventory[bagIndex];
+  if (inst.enhanceLevel > 0 || inst.refineLevel > 0) return { ok: false, materials: {} };
+  const def = EQUIPMENT[inst.itemId];
+  if (!def) return { ok: false, materials: {} };
+
+  h.inventory.splice(bagIndex, 1);
+  const materials = rollSalvageRewards(def.rarity, rng);
+  for (const [id, qty] of Object.entries(materials) as [MaterialId, number][]) {
+    if (qty > 0) h.materials[id] = (h.materials[id] ?? 0) + qty;
+  }
+  w.battle.pendingSave = true;
+  pushLog(w, `🔨 ย่อย ${def.name} ได้รับ ${formatMaterialRewardSummary(materials)}`, 'reward');
+  return { ok: true, materials };
+}
+
+/** ย่อยด่วนอุปกรณ์ที่ยังไม่ได้ตีบวกตามระดับความหายากที่เลือก */
+export function salvageItemsByRarity(
+  w: World,
+  rarities: Rarity[],
+  rng: Rng = Math.random,
+): { count: number; materials: Partial<Record<MaterialId, number>> } {
+  const h = w.hero;
+  const allowed = new Set<Rarity>(rarities);
+  let count = 0;
+  const totalMaterials: Partial<Record<MaterialId, number>> = {};
+  const kept: EquipInstance[] = [];
+
+  for (const inst of h.inventory) {
+    const def = EQUIPMENT[inst.itemId];
+    const upgraded = inst.enhanceLevel > 0 || inst.refineLevel > 0;
+    if (def && !upgraded && allowed.has(def.rarity)) {
+      count++;
+      const rolled = rollSalvageRewards(def.rarity, rng);
+      for (const [id, qty] of Object.entries(rolled) as [MaterialId, number][]) {
+        if (qty > 0) {
+          totalMaterials[id] = (totalMaterials[id] ?? 0) + qty;
+          h.materials[id] = (h.materials[id] ?? 0) + qty;
+        }
+      }
+    } else {
+      kept.push(inst);
+    }
+  }
+
+  if (count === 0) return { count: 0, materials: {} };
+  h.inventory = kept;
+  w.battle.pendingSave = true;
+  pushLog(w, `🔨 ย่อยด่วน ${count} ชิ้น ได้รับ ${formatMaterialRewardSummary(totalMaterials)}`, 'reward');
+  return { count, materials: totalMaterials };
+}
+
 /** ขายวัตถุดิบ/แร่จากกระเป๋า (qty ไม่ระบุ = ขายทั้งหมดในกอง) */
 export function sellMaterial(w: World, id: MaterialId, qty?: number): number {
   const h = w.hero;

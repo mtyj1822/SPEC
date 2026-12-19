@@ -8,7 +8,6 @@
 - **เสร็จแล้ว:** M1, M2, M3.1, M3.2, M3.3, M4 Online-Only (ดูสรุปใน `docs/ROADMAP.md`)
 - **ผลตรวจล่าสุด:** `npm.cmd test` ผ่าน **54/54 เคส** (`offlineCalculator.test.ts` 5, `saveManager.test.ts` 6, `combat.test.ts` 17, `battleEngine.test.ts` 21, `upgradeEngine.test.ts` 3, `dataRegistry.test.ts` 2) · `npm.cmd run build` ผ่าน (`tsc --noEmit && vite build`)
 - **โฟกัสรอบถัดไป:** **Post-M4** (Leaderboard, ระบบย่อยอุปกรณ์ Salvage, ปรับสมดุลโรงตีเหล็ก, งานภาพ Sprite Sheet, PWA/Mobile)
-- **โฟกัสรอบถัดไป:** **Milestone 4 — Supabase, Cloud Save, Server Validation & Security**
 
 ## 2. Tech Stack & วิธีรัน (Windows PowerShell)
 - **Stack:** Vite 5 + React 18 + TypeScript + Tailwind CSS 3 + Phaser 3 (`pixelArt: true`, `roundPixels: true`) + Zustand + Vitest + Supabase (Auth / PostgreSQL `player_saves` / Edge Functions) + Cloudflare (`wrangler.jsonc`)

@@ -48,6 +48,8 @@ export function BagPanel() {
   const unequipItem = useGame((s) => s.unequipItem);
   const sellItem = useGame((s) => s.sellItem);
   const sellByRarity = useGame((s) => s.sellByRarity);
+  const salvageItem = useGame((s) => s.salvageItem);
+  const salvageByRarity = useGame((s) => s.salvageByRarity);
   const sellMaterial = useGame((s) => s.sellMaterial);
   const setBlacksmithOpen = useGame((s) => s.setBlacksmithOpen);
 
@@ -55,7 +57,13 @@ export function BagPanel() {
   const [bagFullMsg, setBagFullMsg] = useState(false);
   const [filter, setFilter] = useState<BagFilter>('all');
   const [quickSellOpen, setQuickSellOpen] = useState(false);
+  const [quickSalvageOpen, setQuickSalvageOpen] = useState(false);
   const [sellRarities, setSellRarities] = useState<Record<Rarity, boolean>>({
+    common: true,
+    uncommon: false,
+    rare: false,
+  });
+  const [salvageRarities, setSalvageRarities] = useState<Record<Rarity, boolean>>({
     common: true,
     uncommon: false,
     rare: false,
@@ -82,6 +90,120 @@ export function BagPanel() {
     }
     return { items: Array.from(grouped.values()), totalZeny, totalCount };
   }, [hero.inventory, sellRarities]);
+
+  const quickSalvagePreview = useMemo(() => {
+    const grouped = new Map<string, { itemId: string; name: string; icon: string; rarity: Rarity; count: number }>();
+    let totalCount = 0;
+    let minT1 = 0;
+    let minT2 = 0;
+    let bonusT2Max = 0;
+    for (const inst of hero.inventory) {
+      if (inst.enhanceLevel > 0 || inst.refineLevel > 0) continue;
+      const def = EQUIPMENT[inst.itemId];
+      if (!def || !salvageRarities[def.rarity]) continue;
+      totalCount++;
+      if (def.rarity === 'common') {
+        minT1 += BALANCE.salvageRewards.common.qty;
+      } else if (def.rarity === 'uncommon') {
+        minT1 += BALANCE.salvageRewards.uncommon.qty;
+        bonusT2Max += BALANCE.salvageRewards.uncommon.bonusQty;
+      } else {
+        minT2 += BALANCE.salvageRewards.rare.qty;
+      }
+      const prev = grouped.get(def.id);
+      if (prev) prev.count++;
+      else grouped.set(def.id, { itemId: def.id, name: def.name, icon: def.icon, rarity: def.rarity, count: 1 });
+    }
+    return { items: Array.from(grouped.values()), totalCount, minT1, minT2, bonusT2Max };
+  }, [hero.inventory, salvageRarities]);
+
+  const renderQuickSalvageModal = () => {
+    if (!quickSalvageOpen) return null;
+    const selectedList = RARITY_ORDER.filter((r) => salvageRarities[r]);
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4" onClick={() => setQuickSalvageOpen(false)}>
+        <div className="ro-window ro-skin flex max-h-[85dvh] w-full max-w-[350px] flex-col overflow-hidden shadow-xl" onClick={(e) => e.stopPropagation()}>
+          <div className="ro-title flex items-center justify-between py-1.5">
+            <span>🔨 ย่อยด่วนอุปกรณ์</span>
+            <button type="button" onClick={() => setQuickSalvageOpen(false)} className="rounded bg-black/30 px-1.5 text-xs font-bold text-white">✕</button>
+          </div>
+          <div className="space-y-2 p-3 text-xs">
+            <div className="text-[11px] text-slate-300">เลือกระดับที่ต้องการย่อย (ไม่รวมชิ้นที่สวมใส่หรือตีบวกแล้ว):</div>
+            <div className="grid grid-cols-3 gap-1.5">
+              {RARITY_ORDER.map((r) => {
+                const info = RARITY_INFO[r];
+                const on = salvageRarities[r];
+                return (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => setSalvageRarities((prev) => ({ ...prev, [r]: !prev[r] }))}
+                    className={`rounded border px-1.5 py-1 text-[11px] font-bold transition ${
+                      on ? 'border-teal-400 bg-teal-500/25 text-teal-200' : 'border-slate-600 bg-slate-800/70 text-slate-400'
+                    }`}
+                  >
+                    {on ? '☑ ' : '☐ '}{info.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="ro-inset max-h-44 space-y-1 overflow-y-auto p-2">
+              {quickSalvagePreview.items.length === 0 ? (
+                <div className="py-4 text-center text-[11px] text-slate-400">ไม่มีไอเทมที่ตรงเงื่อนไข</div>
+              ) : (
+                quickSalvagePreview.items.map((item) => (
+                  <div key={item.itemId} className="flex items-center justify-between gap-2 border-b border-slate-700/60 pb-1 text-[11px] last:border-b-0 last:pb-0">
+                    <span className="min-w-0 flex-1 truncate text-slate-100">
+                      {item.icon} {item.name} <b className="text-amber-200">×{item.count}</b>
+                    </span>
+                    <span className="shrink-0 font-mono text-[10px] text-teal-300">
+                      {item.rarity === 'common' && `🦴×${item.count}`}
+                      {item.rarity === 'uncommon' && `🦴×${item.count * 2} + 20% 🧬`}
+                      {item.rarity === 'rare' && `🧬×${item.count * 2}`}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-1 border-t border-slate-600/70 pt-2 text-[11px]">
+              <span className="text-slate-300">
+                รวม <b className="text-white">{quickSalvagePreview.totalCount}</b> ชิ้น
+              </span>
+              <span className="font-mono font-bold text-teal-300">
+                {quickSalvagePreview.minT1 > 0 && `🦴 T1 ×${quickSalvagePreview.minT1} `}
+                {(quickSalvagePreview.minT2 > 0 || quickSalvagePreview.bonusT2Max > 0) &&
+                  `🧬 T2 ×${quickSalvagePreview.minT2}${quickSalvagePreview.bonusT2Max > 0 ? `~${quickSalvagePreview.minT2 + quickSalvagePreview.bonusT2Max}` : ''}`}
+                {quickSalvagePreview.totalCount === 0 && '—'}
+              </span>
+            </div>
+
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setQuickSalvageOpen(false)}
+                className="ro-menu-btn px-3 py-1 text-[11px] font-semibold"
+              >
+                ปิด
+              </button>
+              <button
+                type="button"
+                disabled={quickSalvagePreview.totalCount === 0}
+                onClick={() => {
+                  salvageByRarity(selectedList);
+                  setQuickSalvageOpen(false);
+                }}
+                className="rounded bg-teal-600 px-3 py-1 text-[11px] font-bold text-white active:scale-95 disabled:opacity-40"
+              >
+                ย่อยทั้งหมด ({quickSalvagePreview.totalCount} ชิ้น)
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   const renderQuickSellModal = () => {
     if (!quickSellOpen) return null;
@@ -303,7 +425,7 @@ export function BagPanel() {
               </div>
             )}
 
-            <div className="flex items-center justify-between gap-2 border-t border-[#a9b8dd] pt-2">
+            <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-[#a9b8dd] pt-2">
               <button
                 type="button"
                 onClick={() => { setSelected(null); setBagFullMsg(false); }}
@@ -313,14 +435,26 @@ export function BagPanel() {
               </button>
 
               {isBag ? (
-                <div className="flex gap-1.5">
+                <div className="flex flex-wrap justify-end gap-1">
+                  <button
+                    type="button"
+                    disabled={inst.enhanceLevel > 0 || inst.refineLevel > 0}
+                    title={inst.enhanceLevel > 0 || inst.refineLevel > 0 ? 'ห้ามย่อยอุปกรณ์ที่ตีบวกแล้ว' : 'ย่อยเป็นวัสดุมอนสเตอร์'}
+                    onClick={() => {
+                      salvageItem(selected.index);
+                      setSelected(null);
+                    }}
+                    className="rounded bg-teal-600 px-2 py-1 text-[11px] font-bold text-white active:scale-95 disabled:opacity-40"
+                  >
+                    🔨 ย่อย
+                  </button>
                   <button
                     type="button"
                     onClick={() => {
                       sellItem(selected.index);
                       setSelected(null);
                     }}
-                    className="rounded bg-amber-500 px-2.5 py-1 text-[11px] font-bold text-black active:scale-95"
+                    className="rounded bg-amber-500 px-2 py-1 text-[11px] font-bold text-black active:scale-95"
                   >
                     ขาย (+{def.sellPrice} Z)
                   </button>
@@ -330,7 +464,7 @@ export function BagPanel() {
                       equipItem(selected.index);
                       setSelected(null);
                     }}
-                    className="rounded bg-emerald-600 px-3 py-1 text-[11px] font-bold text-white active:scale-95"
+                    className="rounded bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white active:scale-95"
                   >
                     สวมใส่
                   </button>
@@ -380,10 +514,10 @@ export function BagPanel() {
         </div>
       </div>
 
-      {/* ช่องสวมใส่อุปกรณ์ 4 ช่อง */}
+      {/* ช่องสวมใส่อุปกรณ์ 7 ช่อง */}
       <div>
         <div className="mb-1 flex items-center justify-between">
-          <span className="text-[11px] font-bold text-slate-300">🛡️ อุปกรณ์สวมใส่ (4 ช่อง)</span>
+          <span className="text-[11px] font-bold text-slate-300">🛡️ อุปกรณ์สวมใส่ (7 ช่อง)</span>
           <button
             type="button"
             onClick={() => setBlacksmithOpen(true)}
@@ -392,7 +526,7 @@ export function BagPanel() {
             ⚒️ โรงตีเหล็ก
           </button>
         </div>
-        <div className="grid grid-cols-4 gap-1.5">
+        <div className="grid grid-cols-4 gap-1">
           {EQUIP_SLOTS.map((slot) => {
             const inst = hero.equipped[slot];
             const def = inst ? EQUIPMENT[inst.itemId] : null;
@@ -423,19 +557,28 @@ export function BagPanel() {
         </div>
       </div>
 
-      {/* กระเป๋ารวม (อุปกรณ์ + วัตถุดิบ/แร่) + ตัวกรองหมวด + ปุ่มขายด่วน */}
+      {/* กระเป๋ารวม (อุปกรณ์ + วัตถุดิบ/แร่) + ตัวกรองหมวด + ปุ่มย่อยด่วน/ขายด่วน */}
       <div>
         <div className="mb-1 flex items-center justify-between gap-1 text-[11px]">
           <span className={`font-bold ${bagFull ? 'text-red-400' : 'text-slate-300'}`}>
             🎒 กระเป๋า ({usedSlots}/{BALANCE.maxBagSlots})
           </span>
-          <button
-            type="button"
-            onClick={() => setQuickSellOpen(true)}
-            className="rounded bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-black active:scale-95"
-          >
-            🪙 ขายด่วน
-          </button>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setQuickSalvageOpen(true)}
+              className="rounded bg-teal-600 px-1.5 py-0.5 text-[10px] font-bold text-white active:scale-95"
+            >
+              🔨 ย่อยด่วน
+            </button>
+            <button
+              type="button"
+              onClick={() => setQuickSellOpen(true)}
+              className="rounded bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold text-black active:scale-95"
+            >
+              🪙 ขายด่วน
+            </button>
+          </div>
         </div>
 
         {/* ตัวกรองหมวดหมู่ */}
@@ -519,6 +662,7 @@ export function BagPanel() {
       </div>
 
       {renderModal()}
+      {renderQuickSalvageModal()}
       {renderQuickSellModal()}
     </div>
   );

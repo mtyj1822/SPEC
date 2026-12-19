@@ -1,6 +1,6 @@
 // ค่าสมดุลทั้งหมดของ M1 (ปรับได้ที่นี่ที่เดียว)
 export const BALANCE = {
-  saveVersion: 5,
+  saveVersion: 6,
   maxStat: 99,
   startStat: 1,
   statPointsPerLevel: 3,
@@ -28,6 +28,17 @@ export const BALANCE = {
   maxBagSlots: 30,
   equipDropRate: 0.04,
   bossEquipDropRate: 0.3,
+  salvageRewards: {
+    common: { matId: 'mat_enhance_t1' as const, qty: 1 },
+    uncommon: {
+      matId: 'mat_enhance_t1' as const,
+      qty: 2,
+      bonusMatId: 'mat_enhance_t2' as const,
+      bonusQty: 1,
+      bonusChance: 0.2,
+    },
+    rare: { matId: 'mat_enhance_t2' as const, qty: 2 },
+  },
 
   // การต่อสู้
   hitBase: 88,

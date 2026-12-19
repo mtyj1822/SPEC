@@ -107,8 +107,8 @@ export async function invokeServerUpgradeRoll(
 }
 
 export async function invokeGameAction(
-  action: 'init' | 'save_progress' | 'reset_game',
-  payload?: { saveData?: SaveData },
+  action: 'init' | 'save_progress' | 'reset_game' | 'log_salvage',
+  payload?: { saveData?: SaveData; details?: Record<string, unknown> },
 ): Promise<{ ok: boolean; saveData?: SaveData; error?: string }> {
   if (!supabase) return { ok: false, error: 'Supabase not configured' };
   const { data, error } = await supabase.functions.invoke('game-action', {

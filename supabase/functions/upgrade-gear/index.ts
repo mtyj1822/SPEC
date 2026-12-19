@@ -41,6 +41,17 @@ Deno.serve(async (req) => {
   crypto.getRandomValues(rollArr);
   const serverRoll = rollArr[0] / 0x100000000;
 
+  await supabase.from('action_logs').insert({
+    user_id: userRes.user.id,
+    action_type: 'upgrade_gear',
+    payload: {
+      mode,
+      slotOrUid,
+      useProtection: Boolean(useProtection),
+      serverRoll,
+    },
+  });
+
   return new Response(
     JSON.stringify({
       ok: true,

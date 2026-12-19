@@ -22,6 +22,7 @@ export function BottomTabs() {
   const [hubModal, setHubModal] = useState<'none' | 'menu' | 'stat' | 'monsters'>('none');
   const pts = useGame((s) => s.hero.statPoints);
   const setBlacksmithOpen = useGame((s) => s.setBlacksmithOpen);
+  const setLeaderboardOpen = useGame((s) => s.setLeaderboardOpen);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col pt-1">
@@ -124,6 +125,14 @@ export function BottomTabs() {
               >
                 <span className="text-base">⚙️</span>
                 <span>ตั้งค่า</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => { setHubModal('none'); setLeaderboardOpen(true); }}
+                className="ro-menu-btn col-span-2 flex items-center justify-center gap-2 px-3 py-2 font-bold active:scale-95"
+              >
+                <span className="text-base">🏆</span>
+                <span>อันดับผู้เล่น (Leaderboard)</span>
               </button>
             </div>
             <div className="flex justify-end border-t border-[#a9b8dd] px-3 py-2">

@@ -91,3 +91,54 @@ canvas { image-rendering: pixelated; display: block; }
 .ro-skin .bg-slate-600, .ro-skin .bg-slate-700 { color: #ffffff; }
 .ro-skin .bg-emerald-500 { color: #04260f; }
 .ro-skin .bg-amber-500 { color: #2a1600; }
+
+/* ============ Blacksmith Forging Animations ============ */
+@keyframes forgeHammer {
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  20% { transform: rotate(-28deg) translateY(-4px); }
+  35% { transform: rotate(18deg) translateY(3px) scale(1.12); }
+  55% { transform: rotate(-24deg) translateY(-3px); }
+  70% { transform: rotate(16deg) translateY(3px) scale(1.1); }
+  85% { transform: rotate(-12deg) translateY(-1px); }
+}
+
+@keyframes forgeCharge {
+  0%, 100% {
+    box-shadow: 0 0 8px rgba(251, 191, 36, 0.3), inset 0 0 10px rgba(251, 191, 36, 0.15);
+    transform: translateX(0);
+  }
+  25% { transform: translateX(-1.5px); }
+  50% {
+    box-shadow: 0 0 18px rgba(251, 191, 36, 0.75), inset 0 0 18px rgba(251, 191, 36, 0.35);
+    transform: translateX(1.5px);
+  }
+  75% { transform: translateX(-1px); }
+}
+
+@keyframes forgeSuccessFlash {
+  0% { box-shadow: 0 0 28px rgba(250, 204, 21, 0.95), inset 0 0 24px rgba(250, 204, 21, 0.7); transform: scale(1.03); }
+  100% { box-shadow: 0 0 0 rgba(250, 204, 21, 0); transform: scale(1); }
+}
+
+@keyframes forgeFailKeep {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-3px); }
+  50% { transform: translateX(3px); }
+  75% { transform: translateX(-2px); }
+}
+
+@keyframes forgeFailDrop {
+  0%, 100% { transform: translateX(0); }
+  15% { transform: translateX(-7px) rotate(-1deg); }
+  30% { transform: translateX(7px) rotate(1deg); }
+  45% { transform: translateX(-6px); }
+  60% { transform: translateX(6px); }
+  75% { transform: translateX(-4px); }
+  90% { transform: translateX(3px); }
+}
+
+.forge-hammer-anim { animation: forgeHammer 0.7s ease-in-out infinite; display: inline-block; }
+.forge-charge-anim { animation: forgeCharge 0.45s ease-in-out infinite; }
+.forge-success-anim { animation: forgeSuccessFlash 0.65s ease-out; }
+.forge-fail-keep-anim { animation: forgeFailKeep 0.38s ease-in-out; }
+.forge-fail-drop-anim { animation: forgeFailDrop 0.5s ease-in-out; }

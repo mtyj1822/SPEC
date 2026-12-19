@@ -85,4 +85,15 @@ describe('upgradeEngine', () => {
     expect(r40.zenyCost).toBe(50600);
     expect(r40.successPct).toBe(5);
   });
+
+  it('uses Ori for wing and Eru for hat/pants in Refine', () => {
+    const mats = { ...createMaterials(), ore_ori_t1: 5, ore_eru_t1: 5 };
+    const wing = createEquipInstance('wing_feather_cape', 0, 0, 'wg1');
+    const hat = createEquipInstance('hat_novice_cap', 0, 0, 'ht1');
+    const pants = createEquipInstance('pants_cloth_trousers', 0, 0, 'pt1');
+
+    expect(getRefinePreview(wing, false, mats, 10000).oreId).toBe('ore_ori_t1');
+    expect(getRefinePreview(hat, false, mats, 10000).oreId).toBe('ore_eru_t1');
+    expect(getRefinePreview(pants, false, mats, 10000).oreId).toBe('ore_eru_t1');
+  });
 });

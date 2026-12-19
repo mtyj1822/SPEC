@@ -85,9 +85,17 @@ describe('saveManager', () => {
     const res1 = loadGame();
     expect(res1.status).toBe('ok');
     if (res1.status === 'ok') {
-      expect(res1.data.saveVersion).toBe(5);
+      expect(res1.data.saveVersion).toBe(6);
       expect(res1.data.hero.zeny).toBe(250);
-      expect(res1.data.hero.equipped).toEqual({ weapon: null, armor: null, offhand: null, accessory: null });
+      expect(res1.data.hero.equipped).toEqual({
+        weapon: null,
+        armor: null,
+        offhand: null,
+        accessory: null,
+        wing: null,
+        hat: null,
+        pants: null,
+      });
       expect(res1.data.hero.inventory).toEqual([]);
       expect(res1.data.hero.jobLevel).toBeGreaterThanOrEqual(1);
       expect(res1.data.hero.equippedSkills.length).toBe(4);
@@ -110,10 +118,38 @@ describe('saveManager', () => {
     const res2 = loadGame();
     expect(res2.status).toBe('ok');
     if (res2.status === 'ok') {
-      expect(res2.data.saveVersion).toBe(5);
+      expect(res2.data.saveVersion).toBe(6);
       expect(res2.data.hero.equipped.weapon?.itemId).toBe('wpn_iron_blade');
       expect(res2.data.hero.equipped.weapon?.enhanceLevel).toBe(0);
       expect(res2.data.hero.inventory[0]?.itemId).toBe('wpn_short_bow');
+    }
+  });
+
+  it('migrates v5 saves to v6 and initializes wing, hat, pants slots as null', () => {
+    const base = makeValidSave();
+    const weaponInst = createEquipInstance('wpn_iron_blade', 2, 1, 'w_v5');
+    const v5Save = {
+      ...base,
+      saveVersion: 5,
+      hero: {
+        ...base.hero,
+        equipped: {
+          weapon: weaponInst,
+          armor: null,
+          offhand: null,
+          accessory: null,
+        },
+      },
+    };
+    store[SAVE_KEY] = JSON.stringify(v5Save);
+    const res = loadGame();
+    expect(res.status).toBe('ok');
+    if (res.status === 'ok') {
+      expect(res.data.saveVersion).toBe(6);
+      expect(res.data.hero.equipped.weapon).toEqual(weaponInst);
+      expect(res.data.hero.equipped.wing).toBeNull();
+      expect(res.data.hero.equipped.hat).toBeNull();
+      expect(res.data.hero.equipped.pants).toBeNull();
     }
   });
 

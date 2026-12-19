@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useGame } from '../store/gameStore';
 import { formatFloor } from '../data/floors';
-import { isSupabaseConfigured } from '../lib/supabase';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
 
 export function SystemPanel() {
   const lastSavedAt = useGame((s) => s.lastSavedAt);
@@ -30,7 +30,48 @@ export function SystemPanel() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [authMsg, setAuthMsg] = useState<string | null>(null);
+  const [displayName, setDisplayName] = useState('นักผจญภัย');
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileMsg, setProfileMsg] = useState<{ text: string; ok: boolean } | null>(null);
   const canUseDevTools = import.meta.env.DEV || isAdmin;
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase || !authUser) return;
+    let active = true;
+    supabase
+      .from('profiles')
+      .select('display_name')
+      .eq('user_id', authUser.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (active && data?.display_name) setDisplayName(data.display_name);
+      });
+    return () => { active = false; };
+  }, [authUser]);
+
+  const handleSaveDisplayName = async () => {
+    if (!supabase || !authUser) return;
+    const trimmed = displayName.trim();
+    if (!trimmed) {
+      setProfileMsg({ text: 'กรุณากรอกชื่อแสดงผล', ok: false });
+      return;
+    }
+    setProfileSaving(true);
+    setProfileMsg(null);
+    const { error } = await supabase
+      .from('profiles')
+      .upsert(
+        { user_id: authUser.id, display_name: trimmed, updated_at: new Date().toISOString() },
+        { onConflict: 'user_id' },
+      );
+    setProfileSaving(false);
+    if (error) {
+      setProfileMsg({ text: `บันทึกไม่สำเร็จ: ${error.message}`, ok: false });
+    } else {
+      setDisplayName(trimmed);
+      setProfileMsg({ text: 'บันทึกชื่อแสดงผลแล้ว', ok: true });
+    }
+  };
 
   return (
     <div className="space-y-2 text-xs">
@@ -55,6 +96,32 @@ export function SystemPanel() {
               <span className="shrink-0 rounded bg-sky-900/80 px-1.5 py-0.5 text-[9px] font-bold text-sky-300">
                 {serverMonthlyPass ? 'Monthly Pass (8h)' : 'Free (1h)'}
               </span>
+            </div>
+            <div className="space-y-1 border-t border-slate-700/60 pt-1.5">
+              <div className="text-[10px] text-slate-300">ชื่อแสดงผล (Leaderboard)</div>
+              <div className="flex gap-1.5">
+                <input
+                  type="text"
+                  maxLength={24}
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  placeholder="ชื่อนักผจญภัย"
+                  className="min-w-0 flex-1 rounded border border-slate-500 bg-white px-2 py-1 text-[11px] text-slate-900"
+                />
+                <button
+                  type="button"
+                  disabled={profileSaving}
+                  onClick={() => void handleSaveDisplayName()}
+                  className="shrink-0 rounded bg-amber-500 px-2.5 py-1 text-[10px] font-bold text-black active:scale-95 disabled:opacity-50"
+                >
+                  {profileSaving ? 'กำลังบันทึก...' : 'บันทึกชื่อ'}
+                </button>
+              </div>
+              {profileMsg && (
+                <div className={`text-[10px] ${profileMsg.ok ? 'text-emerald-300' : 'text-red-400'}`}>
+                  {profileMsg.text}
+                </div>
+              )}
             </div>
             {cloudSyncError && <div className="text-[10px] text-red-400">{cloudSyncError}</div>}
             <div className="flex gap-1.5">

@@ -5,6 +5,27 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+function extractLeaderboardFields(saveData: any) {
+  return {
+    highest_cleared_floor: Math.max(0, Math.floor(Number(saveData?.highestClearedFloor ?? 0))),
+    hero_level: Math.max(1, Math.floor(Number(saveData?.hero?.level ?? 1))),
+    zeny: Math.max(0, Math.floor(Number(saveData?.hero?.zeny ?? 0))),
+  };
+}
+
+async function logAction(
+  supabase: ReturnType<typeof createClient>,
+  userId: string,
+  actionType: 'upgrade_gear' | 'claim_offline' | 'salvage' | 'reset_save' | 'suspicious_delta',
+  payload: Record<string, unknown>,
+) {
+  await supabase.from('action_logs').insert({
+    user_id: userId,
+    action_type: actionType,
+    payload,
+  });
+}
+
 function createFreshSave(now: number) {
   const stats = { str: 1, agi: 1, vit: 1, int: 1, dex: 1, luk: 1 };
   const allSkills = ['slash', 'cleave', 'berserk_aura', 'arrow', 'arrow_shower', 'fire_bolt', 'thunder_storm', 'heal', 'blessing'];
@@ -16,12 +37,12 @@ function createFreshSave(now: number) {
     mat_protection: 0,
   };
   return {
-    saveVersion: 5,
+    saveVersion: 6,
     lastSeenAt: now,
     hero: {
       level: 1, exp: 0, jobLevel: 1, jobExp: 0, statPoints: 0, skillPoints: 0,
       stats, hp: 130, mp: 45, zeny: 0, potions: 20, bluePotions: 0,
-      equipped: { weapon: null, armor: null, offhand: null, accessory: null },
+      equipped: { weapon: null, armor: null, offhand: null, accessory: null, wing: null, hat: null, pants: null },
       inventory: [], materials,
       unlockedSkills: ['slash', 'arrow', 'heal'],
       equippedSkills: ['slash', 'arrow', 'heal', null],
@@ -103,8 +124,9 @@ Deno.serve(async (req) => {
     const fresh = createFreshSave(now);
     const { error: insErr } = await supabase.from('player_saves').insert({
       user_id: userId,
-      save_version: 5,
+      save_version: 6,
       save_data: fresh,
+      ...extractLeaderboardFields(fresh),
       last_server_seen_at: nowIso,
       updated_at: nowIso,
     });
@@ -124,7 +146,14 @@ Deno.serve(async (req) => {
     const { error: updErr } = await supabase
       .from('player_saves')
       .upsert(
-        { user_id: userId, save_version: 5, save_data: fresh, last_server_seen_at: nowIso, updated_at: nowIso },
+        {
+          user_id: userId,
+          save_version: 6,
+          save_data: fresh,
+          ...extractLeaderboardFields(fresh),
+          last_server_seen_at: nowIso,
+          updated_at: nowIso,
+        },
         { onConflict: 'user_id' },
       );
     if (updErr) {
@@ -133,7 +162,16 @@ Deno.serve(async (req) => {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
+    await logAction(supabase, userId, 'reset_save', { at: nowIso });
     return new Response(JSON.stringify({ ok: true, saveData: fresh }), {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+
+  if (action === 'log_salvage') {
+    const details = body?.details && typeof body.details === 'object' ? body.details : {};
+    await logAction(supabase, userId, 'salvage', details);
+    return new Response(JSON.stringify({ ok: true }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   }
@@ -179,6 +217,15 @@ Deno.serve(async (req) => {
       const maxFloorJump = Math.max(10, Math.ceil(elapsedSec / 5));
 
       if (h.level - prevLv > maxLvGain || h.zeny - prevZeny > maxZenyGain || (saveData.highestClearedFloor ?? 0) - prevFloor > maxFloorJump) {
+        await logAction(supabase, userId, 'suspicious_delta', {
+          elapsedSec,
+          prevLv,
+          nextLv: h.level,
+          prevZeny,
+          nextZeny: h.zeny,
+          prevFloor,
+          nextFloor: saveData.highestClearedFloor ?? 0,
+        });
         return new Response(JSON.stringify({ error: 'Suspicious progress detected' }), {
           status: 400,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -187,9 +234,10 @@ Deno.serve(async (req) => {
     }
 
     // บังคับสิทธิ์ Monthly Pass จาก Server (ยกเว้น admin ทดสอบ)
+    const saveVersion = Number(saveData.saveVersion ?? 6);
     const sanitized = {
       ...saveData,
-      saveVersion: 5,
+      saveVersion,
       lastSeenAt: now,
       settings: {
         ...(saveData.settings ?? {}),
@@ -199,7 +247,14 @@ Deno.serve(async (req) => {
     const { error: updErr } = await supabase
       .from('player_saves')
       .upsert(
-        { user_id: userId, save_version: 5, save_data: sanitized, last_server_seen_at: nowIso, updated_at: nowIso },
+        {
+          user_id: userId,
+          save_version: saveVersion,
+          save_data: sanitized,
+          ...extractLeaderboardFields(sanitized),
+          last_server_seen_at: nowIso,
+          updated_at: nowIso,
+        },
         { onConflict: 'user_id' },
       );
     if (updErr) {

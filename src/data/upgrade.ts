@@ -107,7 +107,7 @@ export function getRefineRule(targetLevel: number): RefineRule {
 }
 
 export function getRefineOreFamily(slot: EquipSlot): 'ori' | 'eru' {
-  return slot === 'weapon' || slot === 'accessory' ? 'ori' : 'eru';
+  return slot === 'weapon' || slot === 'accessory' || slot === 'wing' ? 'ori' : 'eru';
 }
 
 export function getRefineOreId(slot: EquipSlot, tier: 1 | 2 | 3 | 4): MaterialId {
