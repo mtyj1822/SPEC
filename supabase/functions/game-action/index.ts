@@ -158,7 +158,44 @@ Deno.serve(async (req) => {
       });
     }
 
-    const sanitized = { ...saveData, saveVersion: 5, lastSeenAt: now };
+    // Anti-Cheat: ตรวจเทียบกับเซฟเดิมบน DB และเวลาจริงของ Server + เช็กสิทธิ์ admin/monthlyPass
+    const [{ data: prevRow }, { data: roleRow }, { data: hasPass }] = await Promise.all([
+      supabase.from('player_saves').select('save_data, last_server_seen_at').eq('user_id', userId).maybeSingle(),
+      supabase.from('user_roles').select('role').eq('user_id', userId).maybeSingle(),
+      supabase.rpc('has_active_monthly_pass', { p_user_id: userId }),
+    ]);
+
+    const isAdmin = roleRow?.role === 'admin';
+    if (!isAdmin && prevRow?.save_data) {
+      const prev = prevRow.save_data;
+      const elapsedSec = Math.max(10, (now - new Date(prevRow.last_server_seen_at).getTime()) / 1000);
+      const prevLv = Number(prev.hero?.level ?? 1);
+      const prevZeny = Number(prev.hero?.zeny ?? 0);
+      const prevFloor = Number(prev.highestClearedFloor ?? 0);
+
+      // ป้องกันการเสกเลเวล / เงิน / ข้ามชั้นผิดปกติ
+      const maxLvGain = Math.max(15, Math.ceil(elapsedSec / 3));
+      const maxZenyGain = Math.max(50000, elapsedSec * 5000 * Math.max(1, prevFloor));
+      const maxFloorJump = Math.max(10, Math.ceil(elapsedSec / 5));
+
+      if (h.level - prevLv > maxLvGain || h.zeny - prevZeny > maxZenyGain || (saveData.highestClearedFloor ?? 0) - prevFloor > maxFloorJump) {
+        return new Response(JSON.stringify({ error: 'Suspicious progress detected' }), {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+    }
+
+    // บังคับสิทธิ์ Monthly Pass จาก Server (ยกเว้น admin ทดสอบ)
+    const sanitized = {
+      ...saveData,
+      saveVersion: 5,
+      lastSeenAt: now,
+      settings: {
+        ...(saveData.settings ?? {}),
+        monthlyPass: isAdmin ? Boolean(saveData.settings?.monthlyPass) : Boolean(hasPass),
+      },
+    };
     const { error: updErr } = await supabase
       .from('player_saves')
       .upsert(

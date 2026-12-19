@@ -6,3 +6,7 @@ drop policy if exists "Users can update own save" on public.player_saves;
 
 revoke insert, update, delete on public.player_saves from authenticated;
 grant select on public.player_saves to authenticated;
+
+grant usage on schema public to service_role;
+grant all on public.player_saves to service_role;
+grant all on public.user_subscriptions, public.user_roles to service_role;

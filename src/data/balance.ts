@@ -72,7 +72,7 @@ export const BALANCE = {
   bossZenyMult: 8,
 
   // ระบบ
-  autosaveInterval: 10,
+  autosaveInterval: 60,
   maxFrameDt: 0.1,
   floorRecordKeep: 3,
 

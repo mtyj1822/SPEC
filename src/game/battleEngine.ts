@@ -238,7 +238,6 @@ function tryAddMaterial(w: World, mid: MaterialId, qty: number, labelPrefix = ''
     return false;
   }
   h.materials[mid] = current + qty;
-  w.battle.pendingSave = true;
   pushLog(w, `${MATERIALS[mid].icon} ${labelPrefix}${MATERIALS[mid].name} ×${qty}`, 'reward');
   return true;
 }
@@ -489,7 +488,6 @@ function killEnemy(w: World, e: Enemy, rng: Rng): void {
     const dropDef = EQUIPMENT[dropId];
     if (getFreeBagSlots(w.hero) > 0) {
       w.hero.inventory.push(createEquipInstance(dropId));
-      w.battle.pendingSave = true;
       const color = dropDef.rarity === 'rare' ? '#ffd24c' : dropDef.rarity === 'uncommon' ? '#7fd8ff' : '#ffffff';
       emit(w, { t: 'toast', text: `🎒 +${dropDef.name}`, color });
       pushLog(w, `🎒 ดรอปอุปกรณ์: ${dropDef.name}`, 'reward');
