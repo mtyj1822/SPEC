@@ -364,15 +364,20 @@ export function BlacksmithModal() {
                         {refPreview.ownedZeny.toLocaleString()} / {refPreview.zenyCost.toLocaleString()}
                       </span>
                     </div>
-                    <label className="flex cursor-pointer items-center justify-between border-t border-slate-600/40 pt-1">
+                    <label className={`flex items-center justify-between border-t border-slate-600/40 pt-1 ${refPreview.hasDropRisk ? 'cursor-pointer' : 'cursor-not-allowed opacity-65'}`}>
                       <span className="flex items-center gap-1.5 text-slate-200">
                         <input
                           type="checkbox"
-                          checked={useProtection}
+                          disabled={!refPreview.hasDropRisk}
+                          checked={refPreview.hasDropRisk && useProtection}
                           onChange={(e) => setUseProtection(e.target.checked)}
                           className="h-3.5 w-3.5"
                         />
-                        <span>📜 ใช้ใบ Protection (กันระดับลด)</span>
+                        <span>
+                          {refPreview.hasDropRisk
+                            ? '📜 ใช้ใบ Protection (กันระดับลด)'
+                            : '📜 ใบ Protection (ขั้นนี้ปลอดภัย ไม่ต้องใช้)'}
+                        </span>
                       </span>
                       <span className={`font-mono font-bold ${refPreview.protectionOwned > 0 ? 'text-sky-300' : 'text-slate-400'}`}>
                         มี {refPreview.protectionOwned} ใบ
@@ -391,7 +396,7 @@ export function BlacksmithModal() {
                       setIsForging(true);
                       setForgeResult(null);
                       try {
-                        const [res] = await Promise.all([refineGear(activeTarget, useProtection), delay(FORGE_DELAY_MS)]);
+                        const [res] = await Promise.all([refineGear(activeTarget, refPreview.useProtection), delay(FORGE_DELAY_MS)]);
                         if (!res.executed) {
                           setForgeResult({ status: 'fail_keep', title: 'ไม่สามารถตีบวกได้', detail: res.logText });
                         } else if (res.outcome === 'success') {

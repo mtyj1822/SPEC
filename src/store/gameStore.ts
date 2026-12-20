@@ -2,7 +2,6 @@ import { create } from 'zustand';
 import '../data/dataRegistry';
 import { BALANCE } from '../data/balance';
 import { createEquipInstance, createSlotEnhanceLevels, EQUIPMENT_IDS, type EquipInstance, type EquipSlot } from '../data/equipment';
-import { MATERIAL_IDS } from '../data/materials';
 import { ALL_SKILL_IDS, SKILLS, type AnySkillId, type SkillId } from '../data/skills';
 import { craftItem as engineCraftItem, derive, allocateStat, castSkill, challengeBoss as engineChallengeBoss, createBattle, createHero, createMonsterKills, createProgress, createSettings, equipItem as engineEquipItem, getFreeBagSlots, grantOfflineRewards, moveSkillPriority as engineMoveSkillPriority, pushLog, reorderSkillSlot as engineReorderSkillSlot, resetSkills as engineResetSkills, salvageItem as engineSalvageItem, salvageItemsByRarity as engineSalvageItemsByRarity, selectFloor as engineSelectFloor, sellItem as engineSellItem, sellItemsByRarity as engineSellItemsByRarity, sellMaterial as engineSellMaterial, setEquippedSkillSlot as engineSetSkillSlot, startFloor, step, syncUnlockedSkills, transferAffix as engineTransferAffix, unequipItem as engineUnequipItem, upgradeSkill as engineUpgradeSkill, type Battle, type BattleLog, type Hero, type Phase, type Progress, type Settings, type World } from '../game/battleEngine';
 import type { Rarity } from '../data/equipment';
@@ -700,9 +699,6 @@ export const useGame = create<GameState>((set, get) => {
           h.zeny += 5000;
           h.potions += 20;
           h.bluePotions += 15;
-          for (const mid of MATERIAL_IDS) {
-            h.materials[mid] = (h.materials[mid] ?? 0) + (mid === 'mat_protection' ? 3 : 10);
-          }
           break;
         case 'healFull': {
           const d = derive(h);

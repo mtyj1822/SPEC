@@ -123,4 +123,30 @@ describe('upgradeEngine', () => {
     expect(getRefinePreview(hat, false, mats, 10000).oreId).toBe('ore_eru_t1');
     expect(getRefinePreview(pants, false, mats, 10000).oreId).toBe('ore_eru_t1');
   });
+
+  it('does not require or consume protection scroll on safe refine levels, and consumes only on risky levels', () => {
+    const mats = { ...createMaterials(), ore_ori_t1: 10, mat_protection: 2 };
+    // +3 -> +4 is a Save Point (safe, hasDropRisk = false)
+    const safeItem = createEquipInstance('wing_feather_cape', 0, 3, 'safe1');
+    const safePreview = getRefinePreview(safeItem, true, mats, 10000);
+    expect(safePreview.hasDropRisk).toBe(false);
+    expect(safePreview.useProtection).toBe(false);
+    expect(safePreview.canUpgrade).toBe(true);
+
+    const safeRes = attemptRefine(safeItem, true, mats, 10000, () => 0.99);
+    expect(safeRes.executed).toBe(true);
+    expect(safeRes.newMaterials.mat_protection).toBe(2);
+
+    // +4 -> +5 has drop risk (hasDropRisk = true)
+    const riskyItem = createEquipInstance('wing_feather_cape', 0, 4, 'risk1');
+    const riskyPreview = getRefinePreview(riskyItem, true, mats, 10000);
+    expect(riskyPreview.hasDropRisk).toBe(true);
+    expect(riskyPreview.useProtection).toBe(true);
+    expect(riskyPreview.dropPct).toBe(0);
+
+    const riskyRes = attemptRefine(riskyItem, true, mats, 10000, () => 0.99);
+    expect(riskyRes.executed).toBe(true);
+    expect(riskyRes.outcome).toBe('fail_keep');
+    expect(riskyRes.newMaterials.mat_protection).toBe(1);
+  });
 });

@@ -53,6 +53,8 @@ export interface RefinePreview {
   zenyCost: number;
   ownedZeny: number;
   useProtection: boolean;
+  /** ขั้นนี้มีความเสี่ยงระดับลดจริงหรือไม่ (ถ้าอยู่ Save Point หรือ failDropPct = 0 จะเป็น false) */
+  hasDropRisk: boolean;
   protectionOwned: number;
   successPct: number;
   failPct: number;
@@ -285,7 +287,9 @@ export function getRefinePreview(
   const savePointFloor = getRefineSavePointFloor(inst.refineLevel);
 
   // คำนวณระดับที่อาจลดลง (ไม่สามารถต่ำกว่า Save Point ล่าสุด และไม่ต่ำกว่า 0)
-  const canDropByRule = rule.failDropPct > 0 && inst.refineLevel > savePointFloor && !useProtection;
+  const hasDropRisk = !isMax && rule.failDropPct > 0 && inst.refineLevel > savePointFloor;
+  const effectiveUseProtection = useProtection && hasDropRisk;
+  const canDropByRule = hasDropRisk && !effectiveUseProtection;
   const dropToLevel = canDropByRule ? Math.max(savePointFloor, inst.refineLevel - 1) : inst.refineLevel;
   const failPct = 100 - rule.successPct;
   // โอกาสระดับลดลงรวม = (โอกาสล้มเหลว%) * (failDropPct / 100)
@@ -295,7 +299,7 @@ export function getRefinePreview(
   if (isMax) reason = `ถึงระดับสูงสุด (+${MAX_REFINE_LEVEL}) แล้ว`;
   else if (ownedOre < rule.oreCount) reason = `${MATERIALS[oreId].name} ไม่พอ`;
   else if (zeny < rule.zenyCost) reason = 'Zold ไม่พอ';
-  else if (useProtection && protectionOwned < 1) reason = 'ใบ Protection ไม่พอ';
+  else if (effectiveUseProtection && protectionOwned < 1) reason = 'ใบ Protection ไม่พอ';
 
   return {
     currentLevel: inst.refineLevel,
@@ -309,7 +313,8 @@ export function getRefinePreview(
     ownedOre,
     zenyCost: rule.zenyCost,
     ownedZeny: zeny,
-    useProtection,
+    useProtection: effectiveUseProtection,
+    hasDropRisk,
     protectionOwned,
     successPct: rule.successPct,
     failPct,
@@ -346,7 +351,7 @@ export function attemptRefine(
     ...materials,
     [preview.oreId]: (materials[preview.oreId] ?? 0) - preview.oreCount,
   };
-  if (useProtection) {
+  if (preview.useProtection) {
     newMaterials.mat_protection = (newMaterials.mat_protection ?? 0) - 1;
   }
   const newZeny = zeny - preview.zenyCost;
