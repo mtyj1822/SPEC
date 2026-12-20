@@ -1,12 +1,51 @@
 import Phaser from 'phaser';
 import { useGame } from '../../store/gameStore';
 import type { Enemy, GameEvent } from '../battleEngine';
+import { EQUIPMENT, type EquippedGear } from '../../data/equipment';
 import { SKILLS } from '../../data/skills';
 import { getChapterBiome, parseFloor, type BiomeId } from '../../data/floors';
 import { buildBackgroundTextures, buildSpriteTextures } from '../utils/pixelSprites';
 
 const S = 4; // ขยายพิกเซล
 const FONT = '"Chakra Petch", "Noto Sans Thai", sans-serif';
+
+const TIER_TINTS: Record<number, number> = {
+  1: 0xd9f99d, 2: 0xfde68a, 3: 0xbae6fd, 4: 0xfca5a5, 5: 0xd8b4fe,
+  6: 0xa3e635, 7: 0xfef9c3, 8: 0x5eead4, 9: 0x94a3b8, 10: 0xf9a8d4,
+};
+
+const HAND_ANCHORS: Array<{ x: number; y: number; deg: number }> = [
+  { x: 14, y: -35, deg: -35 },  // 0: idle
+  { x: 14, y: -36, deg: -25 },  // 1: walk 1
+  { x: 13, y: -35, deg: -35 },  // 2: walk 2
+  { x: 15, y: -36, deg: -20 },  // 3: walk 3
+  { x: -12, y: -56, deg: -135 }, // 4: wind-up
+  { x: 20, y: -39, deg: 55 },   // 5: forward slash
+  { x: 19, y: -30, deg: 85 },   // 6: follow-through
+  { x: -6, y: -36, deg: -60 },  // 7: hurt
+];
+
+const OFFHAND_ANCHORS: Array<{ x: number; y: number; deg: number }> = [
+  { x: -12, y: -35, deg: 0 },
+  { x: -14, y: -36, deg: -8 },
+  { x: -12, y: -35, deg: 0 },
+  { x: -10, y: -35, deg: 8 },
+  { x: 12, y: -36, deg: 10 },
+  { x: -15, y: -37, deg: -12 },
+  { x: -15, y: -34, deg: -10 },
+  { x: 12, y: -34, deg: 15 },
+];
+
+const HEAD_ANCHORS: Array<{ x: number; y: number; deg: number }> = [
+  { x: -1, y: -71, deg: 0 },
+  { x: 0, y: -72, deg: 0 },
+  { x: 0, y: -71, deg: 0 },
+  { x: 1, y: -72, deg: 0 },
+  { x: -2, y: -70, deg: -4 },
+  { x: 2, y: -69, deg: 5 },
+  { x: 4, y: -67, deg: 8 },
+  { x: -6, y: -68, deg: -14 },
+];
 
 interface EnemyView {
   img: Phaser.GameObjects.Image;
@@ -28,7 +67,15 @@ export class BattleScene extends Phaser.Scene {
   private blades!: Phaser.GameObjects.Image;
   private obelisk!: Phaser.GameObjects.Image;
   private currentBiome: BiomeId = 'grass';
+  private heroContainer!: Phaser.GameObjects.Container;
   private hero!: Phaser.GameObjects.Sprite;
+  private pdWing!: Phaser.GameObjects.Image;
+  private pdPants!: Phaser.GameObjects.Image;
+  private pdArmor!: Phaser.GameObjects.Image;
+  private pdOffhand!: Phaser.GameObjects.Image;
+  private pdHat!: Phaser.GameObjects.Image;
+  private pdWeapon!: Phaser.GameObjects.Image;
+  private lastGearSig = '';
   private heroX = 0;
   private heroLunge = 0;
   private heroAnimLock = 0;
@@ -43,7 +90,7 @@ export class BattleScene extends Phaser.Scene {
   constructor() { super('Battle'); }
 
   preload(): void {
-    this.load.spritesheet('hero_png', '/assets/hero-spritesheet.png', {
+    this.load.spritesheet('paperdoll_body', '/assets/paperdoll-body.png', {
       frameWidth: 128,
       frameHeight: 128,
     });
@@ -61,37 +108,53 @@ export class BattleScene extends Phaser.Scene {
     this.obelisk = this.add.image(0, 0, 'obelisk').setOrigin(0.5, 1).setScale(S).setVisible(false);
     this.dirt = this.add.rectangle(0, 0, 10, 10, 0x9b6b3f).setOrigin(0, 0);
     this.ground = this.add.tileSprite(0, 0, 10, 10, 'ground').setOrigin(0, 0);
-    const usePng = this.textures.exists('hero_png') && this.textures.get('hero_png').frameTotal > 1;
-    const heroKey = usePng ? 'hero_png' : 'hero';
-    const heroScale = usePng ? 0.68 : S;
+    const usePaperdoll = this.textures.exists('paperdoll_body') && this.textures.get('paperdoll_body').frameTotal > 1;
+    const heroKey = usePaperdoll ? 'paperdoll_body' : 'hero';
+    const heroScale = usePaperdoll ? 0.68 : S;
     if (!this.anims.exists('hero_idle')) {
       this.anims.create({
         key: 'hero_idle',
-        frames: this.anims.generateFrameNumbers(heroKey, { frames: usePng ? [0] : [0, 1] }),
+        frames: this.anims.generateFrameNumbers(heroKey, { frames: usePaperdoll ? [0] : [0, 1] }),
         frameRate: 3,
-        repeat: usePng ? 0 : -1,
+        repeat: usePaperdoll ? 0 : -1,
       });
       this.anims.create({
         key: 'hero_walk',
-        frames: this.anims.generateFrameNumbers(heroKey, { frames: usePng ? [1, 2, 3, 2] : [2, 3, 4, 5] }),
+        frames: this.anims.generateFrameNumbers(heroKey, { frames: usePaperdoll ? [1, 2, 3, 2] : [2, 3, 4, 5] }),
         frameRate: 8,
         repeat: -1,
       });
       this.anims.create({
         key: 'hero_attack',
-        frames: this.anims.generateFrameNumbers(heroKey, { frames: usePng ? [4, 5, 6] : [6, 7, 8] }),
+        frames: this.anims.generateFrameNumbers(heroKey, { frames: usePaperdoll ? [4, 5, 6] : [6, 7, 8] }),
         frameRate: 12,
         repeat: 0,
       });
       this.anims.create({
         key: 'hero_hurt',
-        frames: [{ key: heroKey, frame: usePng ? 7 : 9 }],
+        frames: [{ key: heroKey, frame: usePaperdoll ? 7 : 9 }],
         frameRate: 6,
         repeat: 0,
       });
     }
-    this.hero = this.add.sprite(0, 0, heroKey, 0).setOrigin(0.5, 1).setScale(heroScale).setDepth(11);
+    this.pdWing = this.add.image(-10, -44, 'pd_wing').setScale(2.3).setVisible(false);
+    this.hero = this.add.sprite(0, 0, heroKey, 0).setOrigin(0.5, 1).setScale(heroScale);
+    this.pdPants = this.add.image(0, -19, 'pd_pants').setScale(2.3).setVisible(false);
+    this.pdArmor = this.add.image(0, -37, 'pd_armor').setScale(2.45).setVisible(false);
+    this.pdOffhand = this.add.image(-12, -35, 'pd_offhand').setScale(1.9).setVisible(false);
+    this.pdHat = this.add.image(-1, -71, 'pd_hat').setScale(2.1).setVisible(false);
+    this.pdWeapon = this.add.image(14, -35, 'pd_wpn_melee').setOrigin(0.2, 0.8).setScale(2.2).setVisible(false);
+    this.heroContainer = this.add.container(0, 0, [
+      this.pdWing,
+      this.hero,
+      this.pdPants,
+      this.pdArmor,
+      this.pdOffhand,
+      this.pdHat,
+      this.pdWeapon,
+    ]).setDepth(11);
     this.hero.play('hero_idle');
+    this.syncPaperdollGear(useGame.getState().hero.equipped);
     this.scale.on('resize', this.layout, this);
     this.layout();
     this.applyMapTheme(parseFloor(useGame.getState().progress.currentFloor).chapter);
@@ -170,27 +233,103 @@ export class BattleScene extends Phaser.Scene {
     this.blades.setPosition(mx + 2, this.groundTop + 6 - 28 * S * 0.9).setRotation(this.clock * 0.8);
     this.obelisk.setPosition(mx, this.groundTop + 6);
 
-    // ฮีโร่
+    // ฮีโร่ + Paper-doll
+    this.syncPaperdollGear(st.hero.equipped);
     const bob = moving ? Math.abs(Math.sin(this.clock * 12)) * -2 : 0;
     this.heroLunge *= Math.pow(0.001, dt);
     this.heroAnimLock = Math.max(0, this.heroAnimLock - dt);
-    this.hero.setPosition(this.heroX + this.heroLunge, this.feetY + bob);
+    this.heroContainer.setPosition(this.heroX + this.heroLunge, this.feetY + bob);
     if (b.phase === 'dead') {
       this.hero.stop();
-      this.hero.setFrame(this.hero.texture.key === 'hero_png' ? 7 : 9);
-      this.hero.setAngle(80).setAlpha(0.7);
+      this.hero.setFrame(this.hero.texture.key === 'paperdoll_body' ? 7 : 9);
+      this.heroContainer.setAngle(80).setAlpha(0.7);
     } else {
-      this.hero.setAngle(0).setAlpha(1);
+      this.heroContainer.setAngle(0).setAlpha(1);
       if (this.heroAnimLock <= 0) {
         const want = moving ? 'hero_walk' : 'hero_idle';
         if (this.hero.anims.currentAnim?.key !== want) this.hero.play(want);
       }
     }
+    this.syncPaperdollAnchors();
 
     this.syncEnemies(b.enemies, dt);
     const evs = b.events.splice(0);
     for (const e of evs) this.handleEvent(e);
     this.lastEnemyPos.clear();
+  }
+
+  private getTierTint(itemId?: string): number {
+    if (!itemId) return 0xffffff;
+    const def = EQUIPMENT[itemId];
+    if (!def) return 0xffffff;
+    if (def.tier && TIER_TINTS[def.tier]) return TIER_TINTS[def.tier];
+    if (def.rarity === 'rare') return 0xfde68a;
+    if (def.rarity === 'uncommon') return 0x93c5fd;
+    return 0xe2e8f0;
+  }
+
+  private syncPaperdollGear(eq: EquippedGear): void {
+    const sig = [
+      eq.weapon?.itemId ?? '',
+      eq.armor?.itemId ?? '',
+      eq.offhand?.itemId ?? '',
+      eq.hat?.itemId ?? '',
+      eq.wing?.itemId ?? '',
+      eq.pants?.itemId ?? '',
+    ].join('|');
+    if (sig === this.lastGearSig) return;
+    this.lastGearSig = sig;
+
+    if (eq.weapon) {
+      const def = EQUIPMENT[eq.weapon.itemId];
+      const atkType = def?.attackType ?? 'melee';
+      const tex = atkType === 'ranged' ? 'pd_wpn_ranged' : atkType === 'magic' ? 'pd_wpn_magic' : 'pd_wpn_melee';
+      this.pdWeapon.setTexture(tex).setTint(this.getTierTint(eq.weapon.itemId)).setVisible(true);
+    } else {
+      this.pdWeapon.setVisible(false);
+    }
+
+    if (eq.offhand) {
+      this.pdOffhand.setTint(this.getTierTint(eq.offhand.itemId)).setVisible(true);
+    } else {
+      this.pdOffhand.setVisible(false);
+    }
+
+    if (eq.armor) {
+      this.pdArmor.setTint(this.getTierTint(eq.armor.itemId)).setVisible(true);
+    } else {
+      this.pdArmor.setVisible(false);
+    }
+
+    if (eq.pants) {
+      this.pdPants.setTint(this.getTierTint(eq.pants.itemId)).setVisible(true);
+    } else {
+      this.pdPants.setVisible(false);
+    }
+
+    if (eq.hat) {
+      this.pdHat.setTint(this.getTierTint(eq.hat.itemId)).setVisible(true);
+    } else {
+      this.pdHat.setVisible(false);
+    }
+
+    if (eq.wing) {
+      this.pdWing.setTint(this.getTierTint(eq.wing.itemId)).setVisible(true);
+    } else {
+      this.pdWing.setVisible(false);
+    }
+  }
+
+  private syncPaperdollAnchors(): void {
+    const f = Number(this.hero.frame?.name ?? 0);
+    const idx = Number.isFinite(f) ? Math.max(0, Math.min(7, f)) : 0;
+    const hA = HAND_ANCHORS[idx];
+    const oA = OFFHAND_ANCHORS[idx];
+    const hdA = HEAD_ANCHORS[idx];
+    this.pdWeapon.setPosition(hA.x, hA.y).setAngle(hA.deg);
+    this.pdOffhand.setPosition(oA.x, oA.y).setAngle(oA.deg);
+    this.pdHat.setPosition(hdA.x, hdA.y).setAngle(hdA.deg);
+    this.pdWing.setPosition(-10 + (idx === 7 ? -4 : 0), -44 + (idx === 1 || idx === 3 ? -1 : 0));
   }
 
   private distanceToX(distance: number): number {

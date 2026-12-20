@@ -547,6 +547,113 @@ export function buildSpriteTextures(scene: Phaser.Scene): void {
     'kddddddddddk',
     '.kkkkkkkkkk.',
   ], { k: '#29170b', g: '#b45309', y: '#facc15', b: '#92400e', d: '#78350f' });
+
+  buildPaperdollGearTextures(scene);
+}
+
+/** สไปรต์ชิ้นส่วนอุปกรณ์สำหรับระบบ Paper-doll (แยกเลเยอร์ตามช่องสวมใส่) */
+export function buildPaperdollGearTextures(scene: Phaser.Scene): void {
+  // 1. อาวุธประชิด (ดาบ)
+  spriteTexture(scene, 'pd_wpn_melee', [
+    '..........kk',
+    '.........ksk',
+    '........kssk',
+    '.......ksswk',
+    '......ksswk.',
+    '.....ksswk..',
+    '..kk.ksswk..',
+    '..kykkswk...',
+    '...kyyyk....',
+    '..knyyk.....',
+    '.knnk.......',
+    '.kkk........',
+  ], { k: '#1e293b', s: '#cbd5e1', w: '#f8fafc', y: '#facc15', n: '#78350f' });
+
+  // 2. อาวุธระยะไกล (ธนู)
+  spriteTexture(scene, 'pd_wpn_ranged', [
+    '..kkk......',
+    '.kyyk......',
+    '.knnk.c....',
+    '..knk..c...',
+    '...knk..c..',
+    '...knk..c..',
+    '...knk..c..',
+    '..knk..c...',
+    '.knnk.c....',
+    '.kyyk......',
+    '..kkk......',
+  ], { k: '#29170b', n: '#92400e', y: '#facc15', c: '#e2e8f0' });
+
+  // 3. อาวุธเวท (คทา)
+  spriteTexture(scene, 'pd_wpn_magic', [
+    '......kkk...',
+    '.....kccck..',
+    '....kcwwwck.',
+    '.....kccck..',
+    '......kyk...',
+    '.....knynk..',
+    '....knnk....',
+    '...knnk.....',
+    '..knnk......',
+    '.knnk.......',
+    '.kkk........',
+  ], { k: '#1e293b', c: '#38bdf8', w: '#e0f2fe', y: '#facc15', n: '#78350f' });
+
+  // 4. โล่ (Offhand)
+  spriteTexture(scene, 'pd_offhand', [
+    '.kkkkkkkk.',
+    'kyyyyyyyyk',
+    'kybbbbbbky',
+    'kybbwwbbky',
+    'kybbwwbbky',
+    'kybbbbbbky',
+    '.kybbbbyk.',
+    '..kybbyk..',
+    '...kyyk...',
+    '....kk....',
+  ], { k: '#1e293b', y: '#facc15', b: '#e2e8f0', w: '#fde047' });
+
+  // 5. เกราะ/เสื้อ (Armor overlay)
+  spriteTexture(scene, 'pd_armor', [
+    '.kkk....kkk.',
+    'kssskkkksssk',
+    'kssbbbbbbssk',
+    '.kkbbwwbbkk.',
+    '..kbbbbbbk..',
+    '..kyyyyyyk..',
+    '..kddddddk..',
+    '..kkkkkkkk..',
+  ], { k: '#1e293b', s: '#f8fafc', b: '#cbd5e1', w: '#e2e8f0', y: '#facc15', d: '#94a3b8' });
+
+  // 6. กางเกง/สนับแข้ง (Pants overlay)
+  spriteTexture(scene, 'pd_pants', [
+    '.kkkkkkkk.',
+    'kbbbbbbbbk',
+    'kbbk..kbbk',
+    'kddk..kddk',
+    '.kk....kk.',
+  ], { k: '#1e293b', b: '#cbd5e1', d: '#94a3b8' });
+
+  // 7. หมวก/มงกุฎ (Hat overlay)
+  spriteTexture(scene, 'pd_hat', [
+    '....kkkk....',
+    '..kkrrrrkk..',
+    '.kyyyyyyyyk.',
+    'kbbbbbbbbbbk',
+    'kddddddddddk',
+    '.kkkkkkkkkk.',
+  ], { k: '#1e293b', r: '#ef4444', y: '#facc15', b: '#e2e8f0', d: '#94a3b8' });
+
+  // 8. ปีก (Wing behind body)
+  spriteTexture(scene, 'pd_wing', [
+    'kkkk..........kkkk',
+    'kwwwkk......kkwwwk',
+    'kwwwwkk....kkwwwwk',
+    '.kwwwwkk..kkwwwwk.',
+    '..kwwwkk..kkwwwk..',
+    '...kwwk....kwwk...',
+    '....kk......kk....',
+  ], { k: '#334155', w: '#f8fafc' });
 }
 
 export function buildBackgroundTextures(scene: Phaser.Scene): void {
