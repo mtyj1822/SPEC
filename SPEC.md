@@ -80,3 +80,28 @@ supabase/
 - [x] **สิทธิ์แพ็ครายเดือน:** ตาราง `user_subscriptions` + RPC `has_active_monthly_pass` ตรวจสอบสิทธิ์ Monthly Pass (8 ชม.) จากฝั่ง Server
 - [x] **Server Validation & Anti-Cheat:** เชื่อม Edge Functions `game-action` (ตรวจเทียบ delta เลเวล/Zeny/ชั้นกับ `last_server_seen_at`, บังคับสิทธิ์ `monthlyPass` จาก DB), `claim-offline` (Server Clock) และ `upgrade-gear` (Server RNG) ใน `src/store/gameStore.ts`
 - [x] **กั้นสิทธิ์เมนูพัฒนา:** ซ่อน `AdminDashboardModal.tsx`, เครื่องมือ QA และสวิตช์ทดสอบ Monthly Pass จากผู้เล่นทั่วไป ให้เข้าได้เฉพาะ `import.meta.env.DEV` หรือบัญชี Role `admin` บน `user_roles` (`service_role` ได้สิทธิ์ `GRANT ALL` ใน `002_online_strict_rls.sql`)
+
+---
+
+## อัปเดตหลัง M4 (`v0.1.2` – `v0.1.15`, 2026-12-20)
+
+- **ความปลอดภัยของระบบเซฟ (`v0.1.2`):**
+  - แยกสถานะ `loadingUserId` / `loadedUserId` และเพิ่ม `saveHydrated` ใน `src/store/gameStore.ts` ป้องกัน Race condition และบล็อก `persist()` / `syncCloudNow()` ก่อนโหลดเซฟเสร็จ
+  - เพิ่ม `SAVE_OWNER_KEY` (`getSaveOwner` / `setSaveOwner`) ใน `src/utils/saveManager.ts` ป้องกันเซฟสำรองข้ามบัญชี
+  - เพิ่มปุ่ม **ลองโหลดเซฟใหม่** / **ออกจากระบบ** ใน `src/components/AuthGate.tsx` เมื่อโหลด Cloud Save ไม่สำเร็จ
+  - เพิ่มตัวป้องกันใน `supabase/functions/game-action/index.ts` ปฏิเสธ `save_progress` ที่พยายามเขียนทับเซฟเดิมที่มีความคืบหน้าด้วยสถานะเริ่มต้น Lv.1
+- **การแสดงผลในฉากต่อสู้และกระเป๋า (`v0.1.3` – `v0.1.4`):**
+  - เก็บตำแหน่งล่าสุด `lastEnemyPos` ใน `src/game/scenes/BattleScene.ts` เพื่อให้ตัวเลขดาเมจนัดปิดฉากและของดรอปแสดงตรงจุดที่มอนสเตอร์ตาย
+  - เพิ่มอีเวนต์ `drop` ใน `src/game/battleEngine.ts` และสไปรต์กล่องสมบัติ `loot_chest` ใน `src/game/utils/pixelSprites.ts`
+  - ปรับป้ายอุปกรณ์ใน `src/components/BagPanel.tsx` ให้แสดงพร้อมกัน: `R+` (Refine) มุมบนขวา และ `E+` (Enhance) มุมล่างขวา
+- **เว็บจัดการข้อมูลบนเครื่อง — Local Admin Data Manager (`v0.1.5` – `v0.1.7`):**
+  - เพิ่มหน้า `admin.html` (`src/admin/*`) เปิดด้วย `start-admin.bat` รองรับจัดการ Map/ด่านย่อย (`1-1..100-10`), บอสประจำด่าน, มอนสเตอร์/EXP/Zold/Drop Rate/Custom Drops, อุปกรณ์ (เพิ่ม/แก้/ลบ/ปิดใช้งาน), `BALANCE` และ `FLOOR_SCALE`
+  - บันทึกลง `src/data/gameConfig.json` บนเครื่องโดยตรงผ่าน `admin-disk-plugin.mjs` ใน `vite.config.ts` (ทำงานเฉพาะตอนรัน Vite Dev Server) และโหลดอัตโนมัติใน `src/data/dataRegistry.ts`
+  - เพิ่ม `CUSTOM_FLOOR_POOLS`, `CUSTOM_FLOOR_BOSSES` ใน `src/data/floors.ts` และรองรับ `deletedEquipmentIds`
+- **ประสิทธิภาพและเทสต์ (`v0.1.8`):**
+  - แยก `manualChunks` ใน `vite.config.ts` (`phaser`, `supabase`, `vendor`) ลดขนาด `main.js` จาก ~1.94 MB เหลือ ~237 kB
+  - ปรับ `src/game/battleEngine.test.ts` ให้ใช้ `seededRng` ตั้งแต่เริ่มชั้นเพื่อลดความแกว่งของเทสต์
+- **ธีมหน้าต่างเกม & ระบบตัวละครซ้อนเลเยอร์ (`v0.1.9` – `v0.1.15`):**
+  - ปรับธีม UI ใน `src/index.css`, `src/components/App.tsx`, `src/components/AuthGate.tsx` เป็นสไตล์ Warm Fantasy ไม้และกระดาษเก่า
+  - สร้างระบบซ้อนเลเยอร์ตามแม่แบบกลาง (`docs/CHARACTER_LAYER_SPEC.md`, `src/data/characterLayers.ts`, `public/assets/layers/` 14 ไฟล์ PNG จาก LPC) ขนาด `512×256` (`64×64`/ช่อง, `8×4` เฟรม, 10 เลเยอร์)
+  - `BattleScene.ts` โหลดและซิงค์ทุกเลเยอร์ตรงเฟรมเดียวกัน, ซ่อนผมอัตโนมัติเมื่อสวมหมวก และเปลี่ยนท่าโจมตีตามอาวุธ (`slash` / `shoot` / `spellcast`)

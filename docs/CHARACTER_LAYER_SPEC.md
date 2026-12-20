@@ -60,6 +60,19 @@ Phaser จะตัดแผ่นภาพเป็นเฟรม `0` ถึ�
 
 ---
 
-## 5. เครดิตและสัญญาอนุญาตชุดภาพตัวอย่าง (LPC)
+## 5. แหล่งภาพสำหรับเพิ่มชุด / เปลี่ยนสไตล์ (ทำต่อได้ 3 ทาง)
+
+| แนวทาง | เอาข้อมูลจากไหน | เอาไปวาง / ทำต่อที่ไหน |
+| :--- | :--- | :--- |
+| **1. เพิ่มจาก LPC (ฟรี)** | GitHub: `LiberatedPixelCup/Universal-LPC-Spritesheet-Character-Generator` (`spritesheets/`) | แปลงเป็นกริด `512×256` (`64×64`/ช่อง) → วางใน `public/assets/layers/` → ลงทะเบียนใน `src/data/characterLayers.ts` |
+| **2. ซื้อ Modular Asset Pack** | `itch.io` (ค้นหา modular pixel RPG character sprite sheet) | จัดเฟรมตามตารางข้อ 1–2 → วางทับใน `public/assets/layers/` (ถ้าขนาดช่องต่างกันแก้เฉพาะ `LAYER_TEMPLATE` ใน `src/data/characterLayers.ts`) |
+| **3. จ้างนักวาดพิกเซล** | ส่ง 2 ไฟล์ให้นักวาด: `docs/CHARACTER_LAYER_SPEC.md` + `public/assets/layers/body.png` | ให้นักวาดวาดทุกชิ้นลงบนกริด `512×256` เดียวกัน → นำไฟล์ PNG มาวางทับใน `public/assets/layers/` |
+
+---
+
+## 6. เครดิตและสัญญาอนุญาตชุดภาพตัวอย่าง (LPC)
 ชุดภาพตัวอย่างใน `public/assets/layers/` นำมาจาก **Universal LPC Spritesheet Character Generator** (`https://github.com/LiberatedPixelCup/Universal-LPC-Spritesheet-Character-Generator`)  
 - สัญญาอนุญาตหลัก: **CC-BY-SA 3.0 / OGA-BY 3.0 / GPL 3.0** (โปรดตรวจสอบเครดิตผู้วาดแต่ละชิ้นใน `CREDITS.csv` ของ repo ต้นทางก่อนเผยแพร่เชิงพาณิชย์ และแสดงเครดิตผู้วาดในเมนู About/Credits ของเกม)
+
+### รายการไฟล์ตัวอย่างที่มีอยู่ใน `public/assets/layers/` (14 ไฟล์)
+`body.png`, `hair.png`, `boots.png`, `pants_cloth.png`, `pants_plate.png`, `armor_leather.png`, `armor_plate.png`, `hat_helm.png`, `wings_bg.png`, `wings_fg.png`, `shield_round.png`, `weapon_sword.png`, `weapon_bow.png`, `weapon_staff.png`
