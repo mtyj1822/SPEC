@@ -15,36 +15,36 @@ const TIER_TINTS: Record<number, number> = {
 };
 
 const HAND_ANCHORS: Array<{ x: number; y: number; deg: number }> = [
-  { x: 14, y: -35, deg: -35 },  // 0: idle
-  { x: 14, y: -36, deg: -25 },  // 1: walk 1
-  { x: 13, y: -35, deg: -35 },  // 2: walk 2
-  { x: 15, y: -36, deg: -20 },  // 3: walk 3
-  { x: -12, y: -56, deg: -135 }, // 4: wind-up
-  { x: 20, y: -39, deg: 55 },   // 5: forward slash
-  { x: 19, y: -30, deg: 85 },   // 6: follow-through
-  { x: -6, y: -36, deg: -60 },  // 7: hurt
+  { x: 13, y: -34, deg: 0 },     // 0: idle (ดาบชี้เฉียงขึ้นขวาธรรมชาติ)
+  { x: 16, y: -36, deg: 14 },    // 1: walk 1
+  { x: 12, y: -33, deg: -6 },    // 2: walk 2
+  { x: 17, y: -37, deg: 18 },    // 3: walk 3
+  { x: -10, y: -58, deg: -100 }, // 4: wind-up (ง้างขึ้นสูง)
+  { x: 22, y: -38, deg: 65 },    // 5: forward slash (ฟันลงข้างหน้า)
+  { x: 20, y: -28, deg: 95 },    // 6: follow-through (ตามจังหวะ)
+  { x: -8, y: -34, deg: -45 },   // 7: hurt
 ];
 
 const OFFHAND_ANCHORS: Array<{ x: number; y: number; deg: number }> = [
-  { x: -12, y: -35, deg: 0 },
-  { x: -14, y: -36, deg: -8 },
-  { x: -12, y: -35, deg: 0 },
-  { x: -10, y: -35, deg: 8 },
-  { x: 12, y: -36, deg: 10 },
-  { x: -15, y: -37, deg: -12 },
-  { x: -15, y: -34, deg: -10 },
-  { x: 12, y: -34, deg: 15 },
+  { x: -12, y: -34, deg: 0 },
+  { x: -16, y: -36, deg: -14 },
+  { x: -12, y: -33, deg: 0 },
+  { x: -8, y: -35, deg: 12 },
+  { x: 10, y: -38, deg: 15 },
+  { x: -16, y: -40, deg: -20 },
+  { x: -17, y: -34, deg: -14 },
+  { x: 12, y: -32, deg: 20 },
 ];
 
 const HEAD_ANCHORS: Array<{ x: number; y: number; deg: number }> = [
   { x: -1, y: -71, deg: 0 },
-  { x: 0, y: -72, deg: 0 },
-  { x: 0, y: -71, deg: 0 },
-  { x: 1, y: -72, deg: 0 },
-  { x: -2, y: -70, deg: -4 },
-  { x: 2, y: -69, deg: 5 },
-  { x: 4, y: -67, deg: 8 },
-  { x: -6, y: -68, deg: -14 },
+  { x: 1, y: -73, deg: 2 },
+  { x: 0, y: -70, deg: 0 },
+  { x: 2, y: -73, deg: 3 },
+  { x: -2, y: -70, deg: -6 },
+  { x: 4, y: -68, deg: 8 },
+  { x: 6, y: -66, deg: 10 },
+  { x: -7, y: -67, deg: -16 },
 ];
 
 interface EnemyView {
@@ -347,13 +347,22 @@ export class BattleScene extends Phaser.Scene {
     if (this.pdArmor.visible && this.pdArmor.texture.key === 'paperdoll_armor') {
       this.pdArmor.setFrame(idx);
     }
+    const idleBob = idx === 0 ? Math.sin(this.clock * 3.5) * 1.6 : 0;
+    const idleRot = idx === 0 ? Math.sin(this.clock * 3.5) * 3 : 0;
     const hA = HAND_ANCHORS[idx];
     const oA = OFFHAND_ANCHORS[idx];
     const hdA = HEAD_ANCHORS[idx];
-    this.pdWeapon.setPosition(hA.x, hA.y).setAngle(hA.deg);
-    this.pdOffhand.setPosition(oA.x, oA.y).setAngle(oA.deg);
-    this.pdHat.setPosition(hdA.x, hdA.y).setAngle(hdA.deg);
-    this.pdWing.setPosition(-10 + (idx === 7 ? -4 : 0), -46 + (idx === 1 || idx === 3 ? -1 : 0));
+    this.pdWeapon.setPosition(hA.x, hA.y + idleBob).setAngle(hA.deg + idleRot);
+    this.pdOffhand.setPosition(oA.x, oA.y + idleBob).setAngle(oA.deg - idleRot * 0.6);
+    this.pdHat.setPosition(hdA.x, hdA.y + idleBob * 0.7).setAngle(hdA.deg);
+
+    // ปีกกระพือเบาๆ ตลอดเวลา
+    const flap = Math.sin(this.clock * 8);
+    const baseWingScale = this.usePngGear ? 0.52 : 2.3;
+    this.pdWing
+      .setPosition(-10 + (idx === 7 ? -4 : 0), -46 + flap * 2)
+      .setScale(baseWingScale + flap * (this.usePngGear ? 0.05 : 0.16), baseWingScale - flap * (this.usePngGear ? 0.03 : 0.1))
+      .setAngle(flap * 4);
   }
 
   private distanceToX(distance: number): number {
