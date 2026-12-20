@@ -68,8 +68,8 @@ export const BALANCE = {
   jobExpPower: 1.85,
 
   // หอคอย
-  towerFloors: 500,
-  m1MaxFloor: 500, // 50 Map (1-1..50-10)
+  towerFloors: 1000,
+  m1MaxFloor: 1000, // 100 Map (1-1..100-10)
   stagesPerChapter: 10, // รูปแบบชั้น 1-1..1-10, 2-1..2-10
   floorQuotaBase: 100, // ชั้น 1-1 ต้องตี 100 ตัว
   floorQuotaStep: 50, // เพิ่มชั้นละ 50 ตัว

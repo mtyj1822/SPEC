@@ -5,7 +5,7 @@ import { rollRandomAffixes } from '../data/affixes';
 import { CRAFT_RECIPES, createEquipInstance, createEquippedGear, createSlotEnhanceLevels, EQUIPMENT, rollEquipmentDrop, sumEquipmentBonuses, type AttackType, type EquipInstance, type EquipSlot, type EquippedGear, type Rarity, type SlotEnhanceLevels } from '../data/equipment';
 import { getAffixTransferRule } from '../data/upgrade';
 import { createMaterials, MATERIAL_IDS, MATERIALS, rollMonsterMaterials, type MaterialBag, type MaterialId } from '../data/materials';
-import { BOSSES, MONSTER_ORDER, MONSTERS, scaleBoss, scaleMonster, type MonsterAttackType, type MonsterKind } from '../data/monsters';
+import { ALL_MONSTER_KINDS, BOSSES, MONSTERS, scaleBoss, scaleMonster, type MonsterAttackType, type MonsterKind } from '../data/monsters';
 import { formatFloor, getFloorBossKind, getFloorQuota, pickFloorMonster } from '../data/floors';
 import { healAmount, rollHeroAttack, rollMonsterAttack, type Rng } from '../utils/combat';
 
@@ -176,7 +176,7 @@ export function createSettings(): Settings {
   };
 }
 export function createMonsterKills(): Record<MonsterKind, number> {
-  return Object.fromEntries(MONSTER_ORDER.map((k) => [k, 0])) as Record<MonsterKind, number>;
+  return Object.fromEntries(ALL_MONSTER_KINDS.map((k) => [k, 0])) as Record<MonsterKind, number>;
 }
 export function createProgress(): Progress {
   return { currentFloor: 1, highestClearedFloor: 0, floorRecords: {}, monsterKills: createMonsterKills() };
@@ -499,7 +499,7 @@ function killEnemy(w: World, e: Enemy, rng: Rng): void {
       pushLog(w, `⚠️ กระเป๋าเต็ม (${getUsedBagSlots(w.hero)}/${BALANCE.maxBagSlots}) พลาด ${dropDef.name}`, 'miss');
     }
   }
-  const matDrops = rollMonsterMaterials(w.progress.currentFloor, Boolean(e.isBoss), rng, rates);
+  const matDrops = rollMonsterMaterials(w.progress.currentFloor, Boolean(e.isBoss), rng, rates, e.kind);
   for (const [mid, qty] of Object.entries(matDrops) as [MaterialId, number][]) {
     if (qty > 0) tryAddMaterial(w, mid, qty, 'ได้รับ ');
   }

@@ -21,6 +21,8 @@ type DashTab = 'monsters' | 'items' | 'maps';
 const TOTAL_MAPS = BALANCE.m1MaxFloor / BALANCE.stagesPerChapter;
 
 function getMonsterZoneFloor(kind: MonsterKind): number {
+  const tmMatch = kind.match(/^tm_[a-z]+_t(\d+)$/);
+  if (tmMatch) return (Number(tmMatch[1]) - 1) * 100 + 1;
   if (['S', 'H', 'W', 'M', 'B', 'G'].includes(kind)) return 1;
   if (['SC', 'MU', 'AN'].includes(kind)) return 101;
   if (['YE', 'IS', 'ID'].includes(kind)) return 201;

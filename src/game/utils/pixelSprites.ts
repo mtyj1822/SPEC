@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { TIER_MONSTERS, type MonsterFamilyId, type TierNumber } from '../../data/monsters';
 
 type Palette = Record<string, string>;
 
@@ -196,6 +197,126 @@ export function buildSpriteTextures(scene: Phaser.Scene): void {
     spriteTexture(scene, key, rows, { k: dark, b: body, h: hi, d: dark });
   }
 
+  // มอนสเตอร์ T1–T10 (8 ตระกูล x 10 Tier = 80 ตัว)
+  const familyShapes: Record<MonsterFamilyId, string[]> = {
+    wood: [
+      '...kkkkkkkk...',
+      '..khhhhhhhhk..',
+      '.khhbbbbbbhhk.',
+      '.kbbbbbbbbbbk.',
+      '..kkddddddkk..',
+      '...kbbddbbk...',
+      '...kbeddebk...',
+      '...kbbbbbbk...',
+      '..kddk..kddk..',
+      '..kkk....kkk..',
+    ],
+    iron: [
+      '....kkkkkkkk....',
+      '...kbbbbbbbbk...',
+      '..kbbhhbbhhbbk..',
+      '..kbebbbbbbebk..',
+      '.kkbbbbbbbbbbkk.',
+      'kbbhhbbbbbbhhbbk',
+      'kbbddbbbbbbddbbk',
+      'kbbddkbbbbkddbbk',
+      '.kk..kbbbbk..kk.',
+      '....kddkkddk....',
+      '....kkk..kkk....',
+    ],
+    sinew: [
+      '..k..........k..',
+      '...k........k...',
+      '....kkkkkkkk....',
+      '...kbbbbbbbbk...',
+      '..kbeebbbbeebk..',
+      '..kbbbbbbbbbbk..',
+      '.kbbhhhhhhhhbbk.',
+      '.kddddddddddddk.',
+      '..kkdkkkkkkdkk..',
+      '.kdk..k..k..kdk.',
+      'kdk..........kdk',
+    ],
+    gem: [
+      '......kkkk......',
+      '.....khhhhk.....',
+      '....khhbbhhk....',
+      '...khbbebbbhk...',
+      '..kbbbbbbbbbbk..',
+      '..kbbddbbddbbk..',
+      '...kddddddddk...',
+      '....kddddddk....',
+      '.....kddddk.....',
+      '......kkkk......',
+    ],
+    cloth: [
+      '....kkkkkkkk....',
+      '...kbbbbbbbbk...',
+      '..kbbhhhhhhbbk..',
+      '..kbbebbbebbbk..',
+      '..kbbbbbbbbbbk..',
+      '.kbbbbbbbbbbbbk.',
+      '.kbbddddddddbbk.',
+      '.kbdkbdkkbdkbdk.',
+      '..k..kk..kk..k..',
+    ],
+    leather: [
+      '..kk.kk...........',
+      '.kbbkbbk.......kk.',
+      '.kbbbbbbkkkkkkkbbk',
+      'kbbebbbbbbbbbbbbk.',
+      'khhbbbbhhhhbbbbbk.',
+      'kkhhbbbbbbbbbbddk.',
+      '.kkbbbbbbbbbbddk..',
+      '..kbbbbhhhhbbddk..',
+      '..kbbkkbbkkkbbkk..',
+      '..kbk.kbk..kbk.kbk',
+      '..kk..kk...kk..kk.',
+    ],
+    feather: [
+      'kk............kk',
+      'kbk..........kbk',
+      'kbbkk..kk..kkbbk',
+      '.kbbkkkkkkkkbbk.',
+      '.kbkkbbbbbbkkbk.',
+      '..kbebkbbkbebk..',
+      '..kbbbbhhbbbbk..',
+      '...kbbddddbbk...',
+      '....kkkkkkkk....',
+    ],
+    boss: [
+      '..kk........kk..',
+      '.khhk......khhk.',
+      '.kbbkkkkkkkkbbk.',
+      'kbbhhhhhhhhhhbbk',
+      'kbhhbkkkkkkbhhbk',
+      'kbebbkkkkkkbbebk',
+      'kbbbbbbbbbbbbbbk',
+      '.kbbddddddddbbk.',
+      '..kbbbbbbbbbbk..',
+      '..kbbk....kbbk..',
+      '..kkk......kkk..',
+    ],
+  };
+
+  const tierPalettes: Record<TierNumber, { k: string; b: string; h: string; d: string; e: string }> = {
+    1: { k: '#1e293b', b: '#4ade80', h: '#bbf7d0', d: '#15803d', e: '#fde047' }, // T1 ทุ่งหญ้า
+    2: { k: '#451a03', b: '#f59e0b', h: '#fde68a', d: '#b45309', e: '#ef4444' }, // T2 ทะเลทราย
+    3: { k: '#1e3a8a', b: '#38bdf8', h: '#e0f2fe', d: '#0284c7', e: '#fef08a' }, // T3 น้ำแข็ง
+    4: { k: '#450a0a', b: '#ef4444', h: '#fb923c', d: '#991b1b', e: '#fde047' }, // T4 ภูเขาไฟ
+    5: { k: '#09090b', b: '#7c3aed', h: '#c084fc', d: '#4c1d95', e: '#f43f5e' }, // T5 ปราสาทจอมมาร
+    6: { k: '#14532d', b: '#84cc16', h: '#d9f99d', d: '#3f6212', e: '#c084fc' }, // T6 สุสานพิษ
+    7: { k: '#334155', b: '#f8fafc', h: '#fef08a', d: '#94a3b8', e: '#38bdf8' }, // T7 วิหารลอยฟ้า
+    8: { k: '#082f49', b: '#0d9488', h: '#5eead4', d: '#115e59', e: '#facc15' }, // T8 มหาสมุทรลึก
+    9: { k: '#0f172a', b: '#94a3b8', h: '#e2e8f0', d: '#475569', e: '#22d3ee' }, // T9 นครจักรกล
+    10: { k: '#311042', b: '#f472b6', h: '#fde047', d: '#9333ea', e: '#ffffff' }, // T10 แดนสวรรค์/มิติ
+  };
+
+  for (const tm of TIER_MONSTERS) {
+    const pal = tierPalettes[tm.tier];
+    spriteTexture(scene, `mon_${tm.id}`, familyShapes[tm.family], pal);
+  }
+
   canvasTexture(scene, 'arrow', 8, 3, (c) => {
     c.fillStyle = '#e8d9a8'; c.fillRect(0, 1, 6, 1);
     c.fillStyle = '#fff'; c.fillRect(6, 0, 2, 3);
@@ -353,12 +474,17 @@ export function buildBackgroundTextures(scene: Phaser.Scene): void {
     c.fillStyle = '#c678dd'; c.fillRect(27, 1, 2, 2);
   });
 
-  // ===== Map 11-50: ทะเลทราย / น้ำแข็ง / ภูเขาไฟ / ปราสาทจอมมาร =====
+  // ===== Map 11-100: ทะเลทราย / น้ำแข็ง / ภูเขาไฟ / ปราสาทจอมมาร / สุสานพิษ / วิหารลอยฟ้า / มหาสมุทรลึก / นครจักรกล / แดนสวรรค์ =====
   const biomeThemes: Array<{ sfx: string; skyTop: string; skyBot: string; far: string; mid: string; top: string; dirt: string }> = [
     { sfx: '_desert', skyTop: '#e89b3c', skyBot: '#fde68a', far: '#d97706', mid: '#b45309', top: '#fbbf24', dirt: '#92400e' },
     { sfx: '_ice', skyTop: '#1e3a8a', skyBot: '#bae6fd', far: '#60a5fa', mid: '#3b82f6', top: '#e0f2fe', dirt: '#1e40af' },
     { sfx: '_volcano', skyTop: '#450a0a', skyBot: '#ea580c', far: '#7f1d1d', mid: '#991b1b', top: '#dc2626', dirt: '#292524' },
     { sfx: '_demon', skyTop: '#09090b', skyBot: '#4c1d95', far: '#3b0764', mid: '#581c87', top: '#6b21a8', dirt: '#18181b' },
+    { sfx: '_graveyard', skyTop: '#052e16', skyBot: '#365314', far: '#1a2e05', mid: '#3f6212', top: '#65a30d', dirt: '#1c1917' },
+    { sfx: '_sky', skyTop: '#0284c7', skyBot: '#e0f2fe', far: '#7dd3fc', mid: '#bae6fd', top: '#f8fafc', dirt: '#94a3b8' },
+    { sfx: '_ocean', skyTop: '#082f49', skyBot: '#0e7490', far: '#155e75', mid: '#0f766e', top: '#14b8a6', dirt: '#042f2e' },
+    { sfx: '_mecha', skyTop: '#0f172a', skyBot: '#334155', far: '#1e293b', mid: '#475569', top: '#64748b', dirt: '#0f172a' },
+    { sfx: '_celestial', skyTop: '#2e1065', skyBot: '#db2777', far: '#6b21a8', mid: '#a21caf', top: '#f472b6', dirt: '#1e1b4b' },
   ];
   for (const t of biomeThemes) {
     canvasTexture(scene, `sky${t.sfx}`, 2, 96, (c) => {

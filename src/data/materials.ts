@@ -1,5 +1,6 @@
 import type { Rng } from '../utils/combat';
 import { parseFloor } from './floors';
+import type { MonsterKind } from './monsters';
 
 export type TierNum = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 export type MatFamily = 'wood' | 'iron' | 'sinew' | 'gem' | 'cloth' | 'leather' | 'feather';
@@ -98,7 +99,7 @@ export function isMaterialId(v: unknown): v is MaterialId {
 
 export function getFloorTier(floor: number): TierNum {
   const { chapter } = parseFloor(floor);
-  return Math.min(10, Math.max(1, Math.ceil(chapter / 5))) as TierNum;
+  return Math.min(10, Math.max(1, Math.ceil(chapter / 10))) as TierNum;
 }
 
 export function getFloorEnhanceMaterial(_floor: number): MaterialId {
@@ -118,6 +119,7 @@ export function rollMonsterMaterials(
   isBoss: boolean,
   rng: Rng,
   rates?: { enhanceMat?: number; ore?: number; bossProtection?: number; craftMat?: number },
+  monsterKind?: MonsterKind,
 ): Partial<Record<MaterialId, number>> {
   const drops: Partial<Record<MaterialId, number>> = {};
   const add = (id: MaterialId, qty: number) => {
@@ -130,8 +132,9 @@ export function rollMonsterMaterials(
   const craftRate = rates?.craftMat ?? 0.35;
 
   const floorTier = getFloorTier(floor);
-  const randomFam = FAMILIES[Math.floor(rng() * FAMILIES.length) % FAMILIES.length];
-  const craftId = `mat_${randomFam}_t${floorTier}` as MaterialId;
+  const matchedFamily = monsterKind?.match(/^tm_(wood|iron|sinew|gem|cloth|leather|feather)_t\d+$/)?.[1] as MatFamily | undefined;
+  const dropFam = matchedFamily ?? FAMILIES[Math.floor(rng() * FAMILIES.length) % FAMILIES.length];
+  const craftId = `mat_${dropFam}_t${floorTier}` as MaterialId;
 
   if (isBoss) {
     if (enhRate > 0) add('mat_enhance', 2);

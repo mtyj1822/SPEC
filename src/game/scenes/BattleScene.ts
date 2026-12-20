@@ -63,19 +63,27 @@ export class BattleScene extends Phaser.Scene {
     this.currentBiome = biome;
     const sfxMap: Record<BiomeId, string> = {
       grass: '',
-      forest: '_2',
       desert: '_desert',
       ice: '_ice',
       volcano: '_volcano',
       demon: '_demon',
+      graveyard: '_graveyard',
+      sky: '_sky',
+      ocean: '_ocean',
+      mecha: '_mecha',
+      celestial: '_celestial',
     };
     const dirtMap: Record<BiomeId, number> = {
       grass: 0x9b6b3f,
-      forest: 0x4a423e,
       desert: 0x92400e,
       ice: 0x1e40af,
       volcano: 0x292524,
       demon: 0x18181b,
+      graveyard: 0x1c1917,
+      sky: 0x94a3b8,
+      ocean: 0x042f2e,
+      mecha: 0x0f172a,
+      celestial: 0x1e1b4b,
     };
     const sfx = sfxMap[biome];
     this.sky.setTexture(`sky${sfx}`);
@@ -86,7 +94,7 @@ export class BattleScene extends Phaser.Scene {
     this.dirt.setFillStyle(dirtMap[biome]);
     this.mill.setVisible(biome === 'grass');
     this.blades.setVisible(biome === 'grass');
-    this.obelisk.setVisible(biome === 'forest');
+    this.obelisk.setVisible(biome === 'graveyard' || biome === 'demon');
   }
 
   private layout(): void {
@@ -156,7 +164,8 @@ export class BattleScene extends Phaser.Scene {
       if (!v) {
         const laneY = e.isBoss ? 2 : ((e.id * 17) % 25) - 10;
         const spawnX = e.distance >= 95 ? this.scale.width + 44 : this.distanceToX(e.distance);
-        const img = this.add.image(spawnX, this.feetY + laneY, `mon_${e.kind}`).setOrigin(0.5, 1).setScale(S).setDepth(11 + laneY);
+        const texKey = this.textures.exists(`mon_${e.kind}`) ? `mon_${e.kind}` : 'mon_S';
+        const img = this.add.image(spawnX, this.feetY + laneY, texKey).setOrigin(0.5, 1).setScale(S).setDepth(11 + laneY);
         v = { img, bar: this.add.graphics().setDepth(25), baseX: img.x, offX: 0, lunge: 0, laneY };
         this.enemies.set(e.id, v);
       }
@@ -164,12 +173,16 @@ export class BattleScene extends Phaser.Scene {
       v.baseX += (targetX - v.baseX) * Math.min(1, dt * 10);
       v.offX *= Math.pow(0.0005, dt);
       v.lunge *= Math.pow(0.0005, dt);
-      const hop =
+      const isFlying =
         e.kind === 'B' || e.kind === 'IS' || e.kind === 'PH' || e.kind === 'GA'
+        || e.kind.startsWith('tm_feather_') || e.kind.startsWith('tm_gem_') || e.kind.startsWith('tm_cloth_');
+      const isHopper = e.kind === 'H' || e.kind.startsWith('tm_sinew_');
+      const hop =
+        isFlying
           ? -14 + Math.sin(this.clock * 9 + e.id) * 5
           : e.kind === 'S' || e.kind === 'M'
             ? Math.abs(Math.sin(this.clock * 5 + e.id)) * -6
-            : e.kind === 'H'
+            : isHopper
               ? Math.abs(Math.sin(this.clock * 7 + e.id)) * -9
               : Math.sin(this.clock * 8 + e.id) * -1.5;
       const dx = v.offX + v.lunge;

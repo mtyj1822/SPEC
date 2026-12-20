@@ -1,6 +1,6 @@
 import { EQUIPMENT, type EquipmentDef } from './equipment';
 import { CUSTOM_MAP_POOLS } from './floors';
-import { BOSS_NAMES, BOSSES, MONSTER_HABITAT, MONSTER_ORDER, MONSTERS, type MonsterBase, type MonsterKind } from './monsters';
+import { ALL_MONSTER_KINDS, BOSS_NAMES, BOSSES, MONSTER_HABITAT, MONSTERS, type MonsterBase, type MonsterKind } from './monsters';
 
 export const CUSTOM_DATA_KEY = 'midgard-floor-custom-data';
 
@@ -20,7 +20,7 @@ const DEFAULT_EQUIPMENT: Record<string, EquipmentDef> = structuredClone(EQUIPMEN
 
 export function applyCustomData(data: CustomGameData): void {
   if (data.monsters) {
-    for (const kind of MONSTER_ORDER) {
+    for (const kind of ALL_MONSTER_KINDS) {
       const patch = data.monsters[kind];
       if (!patch) continue;
       const { bossName, habitat, ...basePatch } = patch;
@@ -33,7 +33,7 @@ export function applyCustomData(data: CustomGameData): void {
     }
   }
   if (data.bosses) {
-    for (const kind of MONSTER_ORDER) {
+    for (const kind of ALL_MONSTER_KINDS) {
       const patch = data.bosses[kind];
       if (!patch) continue;
       BOSSES[kind] = { ...BOSSES[kind], ...patch, kind };
@@ -60,7 +60,7 @@ export function applyCustomData(data: CustomGameData): void {
 export function exportCustomData(): CustomGameData {
   const monsters: CustomGameData['monsters'] = {};
   const bosses: CustomGameData['bosses'] = {};
-  for (const k of MONSTER_ORDER) {
+  for (const k of ALL_MONSTER_KINDS) {
     monsters[k] = {
       ...MONSTERS[k],
       bossName: BOSS_NAMES[k],
@@ -95,7 +95,7 @@ export function loadCustomData(): boolean {
 }
 
 export function resetCustomData(): void {
-  for (const k of MONSTER_ORDER) {
+  for (const k of ALL_MONSTER_KINDS) {
     MONSTERS[k] = structuredClone(DEFAULT_MONSTERS[k]);
     BOSSES[k] = structuredClone(DEFAULT_BOSSES[k]);
     BOSS_NAMES[k] = DEFAULT_BOSS_NAMES[k];

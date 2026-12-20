@@ -106,19 +106,20 @@ describe('floor quota & boss challenge', () => {
     expect(w.hero.hp).toBeGreaterThan(0);
   });
 
-  it('supports Map 2 floors (2-1..2-10) with new monsters and bosses', () => {
+  it('supports Tier 1–10 zones (M1–100) with 7 material monsters and zone boss', () => {
     const rng = seededRng(42);
-    expect(getFloorBossKind(11)).toBe('M');
-    expect(getFloorBossKind(14)).toBe('B');
-    expect(getFloorBossKind(20)).toBe('G');
-    expect(['W', 'M']).toContain(pickFloorMonster(11, rng));
-    expect(['B', 'G']).toContain(pickFloorMonster(20, rng));
+    expect(getFloorBossKind(1)).toBe('tm_boss_t1');
+    expect(getFloorBossKind(11)).toBe('tm_boss_t1');
+    expect(getFloorBossKind(101)).toBe('tm_boss_t2');
+    expect(getFloorBossKind(901)).toBe('tm_boss_t10');
+    expect(pickFloorMonster(1, rng)).toMatch(/^tm_(wood|iron|sinew|gem|cloth|leather|feather)_t1$/);
+    expect(pickFloorMonster(101, rng)).toMatch(/^tm_(wood|iron|sinew|gem|cloth|leather|feather)_t2$/);
   });
 
-  it('supports up to 50 maps (500 floors: 1-1..50-10)', () => {
+  it('supports up to 100 maps (1000 floors: 1-1..100-10)', () => {
     const rng = seededRng(99);
-    expect(formatFloor(500)).toBe('50-10');
-    for (let f = 1; f <= 500; f += 10) {
+    expect(formatFloor(1000)).toBe('100-10');
+    for (let f = 1; f <= 1000; f += 10) {
       const m = pickFloorMonster(f, rng);
       const b = getFloorBossKind(f);
       expect(m).toBeTruthy();
@@ -150,7 +151,8 @@ describe('floor quota & boss challenge', () => {
     let steps = 0;
     while (w.battle.floorKills === 0 && steps++ < 1000) step(w, 0.05, rng);
     expect(w.battle.floorKills).toBeGreaterThanOrEqual(1);
-    expect(w.progress.monsterKills.S).toBeGreaterThanOrEqual(1);
+    const totalTrackedKills = Object.values(w.progress.monsterKills).reduce((sum, n) => sum + n, 0);
+    expect(totalTrackedKills).toBeGreaterThanOrEqual(1);
     expect(w.hero.zeny).toBeGreaterThan(0);
     for (let i = 0; i < 20; i++) step(w, 0.05, rng);
     expect(w.battle.enemies.length).toBe(BALANCE.maxOnField);

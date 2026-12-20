@@ -1,5 +1,12 @@
 import { BALANCE } from './balance';
-import { MONSTER_ORDER, type MonsterKind } from './monsters';
+import {
+  getTierMonsters,
+  getZoneBoss,
+  NORMAL_MONSTER_FAMILIES,
+  TIER_ZONES,
+  type MonsterKind,
+  type TierNumber,
+} from './monsters';
 
 export type WaveLayout = string; // เช่น "SSH"
 
@@ -32,103 +39,55 @@ export interface MapInfo {
   theme: string;
 }
 
-export type BiomeId = 'grass' | 'forest' | 'desert' | 'ice' | 'volcano' | 'demon';
+export type BiomeId =
+  | 'grass'
+  | 'desert'
+  | 'ice'
+  | 'volcano'
+  | 'demon'
+  | 'graveyard'
+  | 'sky'
+  | 'ocean'
+  | 'mecha'
+  | 'celestial';
 
-interface BiomeConfig {
-  id: BiomeId;
-  name: string;
-  theme: string;
-  pools: MonsterKind[][];
-}
-
-const BIOME_CONFIGS: Record<BiomeId, BiomeConfig> = {
-  grass: {
-    id: 'grass',
-    name: 'ทุ่งหญ้าตะวันออก',
-    theme: 'สไลม์ · ตั๊กแตน · หมาป่า',
-    pools: [
-      ['S', 'S', 'H', 'H'],
-      ['S', 'H', 'H', 'W'],
-      ['H', 'H', 'W', 'W'],
-    ],
-  },
-  forest: {
-    id: 'forest',
-    name: 'ป่าสนโบราณ',
-    theme: 'เห็ดพิษ · ค้างคาว · โกเลม',
-    pools: [
-      ['W', 'M', 'M', 'B'],
-      ['M', 'B', 'B', 'G'],
-      ['B', 'B', 'G', 'G'],
-    ],
-  },
-  desert: {
-    id: 'desert',
-    name: 'ทะเลทราย & ซากโบราณ',
-    theme: 'แมงป่องทราย · มัมมี่ · อะนูบิส',
-    pools: [
-      ['SC', 'SC', 'MU'],
-      ['SC', 'MU', 'AN'],
-      ['MU', 'AN', 'AN'],
-    ],
-  },
-  ice: {
-    id: 'ice',
-    name: 'ถ้ำผลึกน้ำแข็ง',
-    theme: 'เยติ · วิญญาณน้ำแข็ง · มังกรเกล็ดน้ำแข็ง',
-    pools: [
-      ['YE', 'YE', 'IS'],
-      ['YE', 'IS', 'ID'],
-      ['IS', 'ID', 'ID'],
-    ],
-  },
-  volcano: {
-    id: 'volcano',
-    name: 'หุบเขาภูเขาไฟ',
-    theme: 'อิมป์เพลิง · อัศวินลาวา · ฟีนิกซ์',
-    pools: [
-      ['IM', 'IM', 'LK'],
-      ['IM', 'LK', 'PH'],
-      ['LK', 'PH', 'PH'],
-    ],
-  },
-  demon: {
-    id: 'demon',
-    name: 'ปราสาทจอมมาร',
-    theme: 'การ์กอยล์ · อัศวินความมืด · จอมมารแห่งมิดการ์ด',
-    pools: [
-      ['GA', 'GA', 'DK'],
-      ['GA', 'DK', 'DL'],
-      ['DK', 'DL', 'DL'],
-    ],
-  },
+const TIER_BIOMES: Record<TierNumber, BiomeId> = {
+  1: 'grass',
+  2: 'desert',
+  3: 'ice',
+  4: 'volcano',
+  5: 'demon',
+  6: 'graveyard',
+  7: 'sky',
+  8: 'ocean',
+  9: 'mecha',
+  10: 'celestial',
 };
 
-export const MAPS: MapInfo[] = [
-  { chapter: 1, name: 'ทุ่งหญ้าหน้าเมืองหลวง', theme: 'สไลม์ · ตั๊กแตน · หมาป่า' },
-  { chapter: 2, name: 'ป่าสนพลบค่ำ', theme: 'เห็ดพิษ · ค้างคาว · โกเลม' },
-];
+export const MAPS: MapInfo[] = [];
+
+export function getChapterTier(chapter: number): TierNumber {
+  const ch = Math.max(1, Math.floor(chapter));
+  return Math.min(10, Math.max(1, Math.ceil(ch / 10))) as TierNumber;
+}
 
 export function getChapterBiome(chapter: number): BiomeId {
-  if (chapter === 1) return 'grass';
-  if (chapter === 2) return 'forest';
-  if (chapter <= 10) return chapter % 2 === 1 ? 'grass' : 'forest';
-  if (chapter <= 20) return 'desert';
-  if (chapter <= 30) return 'ice';
-  if (chapter <= 40) return 'volcano';
-  return 'demon';
+  return TIER_BIOMES[getChapterTier(chapter)];
 }
 
 export function getMapInfo(chapter: number): MapInfo {
-  const fixed = MAPS.find((m) => m.chapter === chapter);
-  if (fixed) return fixed;
-  const biomeId = getChapterBiome(chapter);
-  const cfg = BIOME_CONFIGS[biomeId];
-  const subIdx = chapter <= 10 ? Math.ceil((chapter - 2) / 2) : ((chapter - 11) % 10) + 1;
+  const ch = Math.min(100, Math.max(1, Math.floor(chapter)));
+  const tier = getChapterTier(ch);
+  const zone = TIER_ZONES[tier - 1];
+  const subIdx = ((ch - 1) % 10) + 1;
+  const theme = getTierMonsters(tier)
+    .filter((m) => !m.isBoss)
+    .map((m) => m.name)
+    .join(' · ');
   return {
-    chapter,
-    name: `${cfg.name} เขต ${subIdx}`,
-    theme: cfg.theme,
+    chapter: ch,
+    name: `${zone.zoneName} เขต ${subIdx}`,
+    theme,
   };
 }
 
@@ -137,16 +96,12 @@ export const CUSTOM_MAP_POOLS: Record<number, MonsterKind[]> = {};
 
 export function getFloorPool(floor: number): MonsterKind[] {
   const f = Math.min(Math.max(1, Math.floor(floor)), BALANCE.m1MaxFloor);
-  const { chapter, stage } = parseFloor(f);
+  const { chapter } = parseFloor(f);
   if (CUSTOM_MAP_POOLS[chapter] && CUSTOM_MAP_POOLS[chapter].length > 0) {
     return CUSTOM_MAP_POOLS[chapter];
   }
-  if (FLOOR_LAYOUT[f]) {
-    return FLOOR_LAYOUT[f].join('').split('') as MonsterKind[];
-  }
-  const cfg = BIOME_CONFIGS[getChapterBiome(chapter)];
-  const tierIdx = Math.min(cfg.pools.length - 1, Math.floor((stage - 1) / 4));
-  return cfg.pools[tierIdx];
+  const tier = getChapterTier(chapter);
+  return NORMAL_MONSTER_FAMILIES.map((fam) => `tm_${fam}_t${tier}` as MonsterKind);
 }
 
 /** คืนค่ารายการเลข Map (1..50) ทั้งหมดที่มอนสเตอร์ตัวนี้เกิดจริง */
@@ -216,11 +171,10 @@ export function pickFloorMonster(floor: number, rng: () => number): MonsterKind 
   return pool[idx];
 }
 
-/** ชนิดของบอสประจำชั้น (เลือกมอนที่แกร่งที่สุดของชั้นนั้น) */
+/** ชนิดของบอสประจำชั้น (ดึงบอสประจำเขตของ Tier นั้นจาก TIER_MONSTERS) */
 export function getFloorBossKind(floor: number): MonsterKind {
-  const pool = getFloorPool(floor);
-  for (let i = MONSTER_ORDER.length - 1; i >= 0; i--) {
-    if (pool.includes(MONSTER_ORDER[i])) return MONSTER_ORDER[i];
-  }
-  return 'S';
+  const f = Math.min(Math.max(1, Math.floor(floor)), BALANCE.m1MaxFloor);
+  const { chapter } = parseFloor(f);
+  const tier = getChapterTier(chapter);
+  return getZoneBoss(tier)?.id ?? (`tm_boss_t${tier}` as MonsterKind);
 }

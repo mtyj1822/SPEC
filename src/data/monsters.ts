@@ -1,13 +1,18 @@
 import { BALANCE } from './balance';
 
-export type MonsterKind =
+export type LegacyMonsterKind =
   | 'S' | 'H' | 'W' | 'M' | 'B' | 'G'
   | 'SC' | 'MU' | 'AN'
   | 'YE' | 'IS' | 'ID'
   | 'IM' | 'LK' | 'PH'
   | 'GA' | 'DK' | 'DL';
 
-export const MONSTER_ORDER: MonsterKind[] = [
+export type MonsterFamilyId = 'wood' | 'iron' | 'sinew' | 'gem' | 'cloth' | 'leather' | 'feather' | 'boss';
+export type TierNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
+export type TierMonsterKind = `tm_${MonsterFamilyId}_t${TierNumber}`;
+export type MonsterKind = LegacyMonsterKind | TierMonsterKind;
+
+export const LEGACY_MONSTER_ORDER: LegacyMonsterKind[] = [
   'S', 'H', 'W', 'M', 'B', 'G',
   'SC', 'MU', 'AN',
   'YE', 'IS', 'ID',
@@ -34,7 +39,7 @@ export const MONSTER_HABITAT: Record<MonsterKind, string> = {
   GA: 'Map 41–50 · ปราสาทจอมมาร',
   DK: 'Map 41–50 · ปราสาทจอมมาร',
   DL: 'Map 41–50 · ปราสาทจอมมาร',
-};
+} as Record<MonsterKind, string>;
 
 export interface MonsterCustomDrop {
   itemId: string;
@@ -71,7 +76,7 @@ export interface MonsterBase {
   customDrops?: MonsterCustomDrop[];
 }
 
-export const MONSTERS: Record<MonsterKind, MonsterBase> = {
+export const LEGACY_MONSTERS: Record<LegacyMonsterKind, MonsterBase> = {
   S: { id: 'm00001', kind: 'S', name: 'สไลม์ชมพู', hp: 45, atk: 7, def: 0, flee: 0, interval: 2.0, exp: 9, zeny: 3 },
   H: { id: 'm00002', kind: 'H', name: 'ตั๊กแตนเขียว', hp: 60, atk: 10, def: 2, flee: 8, interval: 1.7, exp: 14, zeny: 5 },
   W: { id: 'm00003', kind: 'W', name: 'หมาป่าทุ่งหญ้า', hp: 110, atk: 14, def: 4, flee: 5, interval: 1.8, exp: 24, zeny: 9 },
@@ -137,89 +142,9 @@ export function roundHalfEven(x: number): number {
   return Math.round(x);
 }
 
-export function scaleMonster(kind: MonsterKind, floor: number): ScaledMonster {
-  const b = MONSTERS[kind];
-  const n = floor - 1;
-  const profile = getMonsterCombatProfile(b);
-  return {
-    kind,
-    name: b.name,
-    hp: roundHalfEven(b.hp * (1 + FLOOR_SCALE.hp * n)),
-    atk: roundHalfEven(b.atk * (1 + FLOOR_SCALE.atk * n)),
-    def: b.def + FLOOR_SCALE.def * n,
-    flee: b.flee + FLOOR_SCALE.flee * n,
-    interval: b.interval,
-    exp: roundHalfEven(b.exp * (1 + FLOOR_SCALE.exp * n)),
-    zeny: roundHalfEven(b.zeny * (1 + FLOOR_SCALE.zeny * n)),
-    ...profile,
-  };
-}
-
-export const BOSS_NAMES: Record<MonsterKind, string> = {
-  S: 'ราชาสไลม์ชมพู',
-  H: 'ราชาตั๊กแตนเขียว',
-  W: 'จ่าฝูงหมาป่าทุ่งหญ้า',
-  M: 'ราชินีเห็ดพิษ',
-  B: 'จ้าวค้างคาวราตรี',
-  G: 'ราชาโกเลมหิน',
-  SC: 'ราชินีแมงป่องทราย',
-  MU: 'ฟาโรห์มัมมี่',
-  AN: 'มหาเทพอะนูบิส',
-  YE: 'ราชันย์เยติ',
-  IS: 'จ้าววิญญาณน้ำแข็ง',
-  ID: 'จักรพรรดิมังกรน้ำแข็ง',
-  IM: 'จ้าวอิมป์เพลิง',
-  LK: 'แม่ทัพอัศวินลาวา',
-  PH: 'ฟีนิกซ์อมตะ',
-  GA: 'ราชันย์การ์กอยล์',
-  DK: 'จอมทัพความมืด',
-  DL: 'มหาจอมมารแห่งมิดการ์ด',
-};
-
-export const BOSSES: Record<MonsterKind, MonsterBase> = Object.fromEntries(
-  MONSTER_ORDER.map((kind, idx) => {
-    const m = MONSTERS[kind];
-    return [
-      kind,
-      {
-        id: `b${String(idx + 1).padStart(5, '0')}`,
-        kind,
-        name: BOSS_NAMES[kind],
-        hp: roundHalfEven(m.hp * BALANCE.bossHpMult),
-        atk: roundHalfEven(m.atk * BALANCE.bossAtkMult),
-        def: m.def + BALANCE.bossDefBonus,
-        flee: m.flee,
-        interval: Math.max(0.8, Number((m.interval * BALANCE.bossIntervalMult).toFixed(2))),
-        exp: roundHalfEven(m.exp * BALANCE.bossExpMult),
-        zeny: roundHalfEven(m.zeny * BALANCE.bossZenyMult),
-      },
-    ];
-  }),
-) as Record<MonsterKind, MonsterBase>;
-
-export function scaleBoss(kind: MonsterKind, floor: number): ScaledMonster {
-  const b = BOSSES[kind];
-  const n = floor - 1;
-  const profile = getMonsterCombatProfile(b);
-  return {
-    kind,
-    name: b.name,
-    hp: roundHalfEven(b.hp * (1 + FLOOR_SCALE.hp * n)),
-    atk: roundHalfEven(b.atk * (1 + FLOOR_SCALE.atk * n)),
-    def: b.def + FLOOR_SCALE.def * n,
-    flee: b.flee + FLOOR_SCALE.flee * n,
-    interval: b.interval,
-    exp: roundHalfEven(b.exp * (1 + FLOOR_SCALE.exp * n)),
-    zeny: roundHalfEven(b.zeny * (1 + FLOOR_SCALE.zeny * n)),
-    ...profile,
-  };
-}
-
 // ============ T1–T10 Monster Families (7 ตระกูล + 1 บอส = 80 ตัว) ============
-export type MonsterFamilyId = 'wood' | 'iron' | 'sinew' | 'gem' | 'cloth' | 'leather' | 'feather' | 'boss';
-
 export interface TierZoneInfo {
-  tier: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
+  tier: TierNumber;
   mapRange: string;
   zoneName: string;
 }
@@ -295,22 +220,71 @@ export const MONSTER_FAMILIES: MonsterFamilyDef[] = [
   },
 ];
 
+export const NORMAL_MONSTER_FAMILIES: Exclude<MonsterFamilyId, 'boss'>[] = [
+  'wood', 'iron', 'sinew', 'gem', 'cloth', 'leather', 'feather',
+];
+
+interface FamilyStatProfile {
+  hpMult: number;
+  atkMult: number;
+  defBonus: number;
+  fleeBase: number;
+  interval: number;
+  expMult: number;
+  zenyMult: number;
+  attackType: MonsterAttackType;
+  moveSpeed: number;
+}
+
+const FAMILY_PROFILES: Record<MonsterFamilyId, FamilyStatProfile> = {
+  wood: { hpMult: 1.1, atkMult: 0.9, defBonus: 2, fleeBase: 2, interval: 2.0, expMult: 1.0, zenyMult: 1.0, attackType: 'melee', moveSpeed: 24 },
+  iron: { hpMult: 1.35, atkMult: 1.05, defBonus: 5, fleeBase: 1, interval: 2.2, expMult: 1.25, zenyMult: 1.25, attackType: 'melee', moveSpeed: 22 },
+  sinew: { hpMult: 0.85, atkMult: 0.95, defBonus: 1, fleeBase: 10, interval: 1.65, expMult: 0.95, zenyMult: 0.95, attackType: 'melee', moveSpeed: 36 },
+  gem: { hpMult: 0.9, atkMult: 1.15, defBonus: 2, fleeBase: 12, interval: 1.6, expMult: 1.1, zenyMult: 1.15, attackType: 'ranged', moveSpeed: 32 },
+  cloth: { hpMult: 0.95, atkMult: 1.0, defBonus: 3, fleeBase: 8, interval: 1.85, expMult: 1.05, zenyMult: 1.05, attackType: 'ranged', moveSpeed: 28 },
+  leather: { hpMult: 1.05, atkMult: 1.1, defBonus: 3, fleeBase: 7, interval: 1.75, expMult: 1.15, zenyMult: 1.1, attackType: 'melee', moveSpeed: 38 },
+  feather: { hpMult: 0.9, atkMult: 1.12, defBonus: 2, fleeBase: 14, interval: 1.5, expMult: 1.1, zenyMult: 1.1, attackType: 'ranged', moveSpeed: 38 },
+  boss: { hpMult: 1.5, atkMult: 1.25, defBonus: 6, fleeBase: 10, interval: 1.65, expMult: 1.5, zenyMult: 1.6, attackType: 'melee', moveSpeed: 30 },
+};
+
+const RANGED_BOSS_TIERS = new Set<TierNumber>([5, 7, 9, 10]);
+
 export interface TierMonsterDef {
-  id: string;
-  tier: TierZoneInfo['tier'];
+  id: TierMonsterKind;
+  tier: TierNumber;
   family: MonsterFamilyId;
   name: string;
   isBoss: boolean;
   dropMaterialId: string;
   zoneName: string;
   mapRange: string;
+  hp: number;
+  atk: number;
+  def: number;
+  flee: number;
+  interval: number;
+  exp: number;
+  zeny: number;
+  attackType: MonsterAttackType;
+  attackRange: number;
+  moveSpeed: number;
 }
 
 export const TIER_MONSTERS: TierMonsterDef[] = TIER_ZONES.flatMap((zone) =>
   MONSTER_FAMILIES.map((fam) => {
     const isBoss = fam.family === 'boss';
+    const prof = FAMILY_PROFILES[fam.family];
+    const t = zone.tier - 1;
+    const baseHp = 55 + t * 45;
+    const baseAtk = 10 + t * 6;
+    const baseDef = 1 + t * 3;
+    const baseFlee = t * 2;
+    const baseExp = 12 + t * 18;
+    const baseZeny = 5 + t * 7;
+    const attackType: MonsterAttackType = isBoss && RANGED_BOSS_TIERS.has(zone.tier) ? 'ranged' : prof.attackType;
+    const attackRange = attackType === 'ranged' ? BALANCE.monsterRangedRange : BALANCE.monsterMeleeRange;
     return {
-      id: `tm_${fam.family}_t${zone.tier}`,
+      id: `tm_${fam.family}_t${zone.tier}` as TierMonsterKind,
       tier: zone.tier,
       family: fam.family,
       name: fam.namesByTier[zone.tier - 1],
@@ -318,9 +292,134 @@ export const TIER_MONSTERS: TierMonsterDef[] = TIER_ZONES.flatMap((zone) =>
       dropMaterialId: isBoss ? 'mat_transfer_boss' : `mat_${fam.family}_t${zone.tier}`,
       zoneName: zone.zoneName,
       mapRange: zone.mapRange,
+      hp: roundHalfEven(baseHp * prof.hpMult),
+      atk: roundHalfEven(baseAtk * prof.atkMult),
+      def: baseDef + prof.defBonus,
+      flee: baseFlee + prof.fleeBase,
+      interval: prof.interval,
+      exp: roundHalfEven(baseExp * prof.expMult),
+      zeny: roundHalfEven(baseZeny * prof.zenyMult),
+      attackType,
+      attackRange,
+      moveSpeed: prof.moveSpeed,
     };
   }),
 );
+
+export const TIER_MONSTERS_BY_ID: Record<TierMonsterKind, TierMonsterDef> = Object.fromEntries(
+  TIER_MONSTERS.map((m) => [m.id, m]),
+) as Record<TierMonsterKind, TierMonsterDef>;
+
+export const TIER_MONSTER_ORDER: TierMonsterKind[] = TIER_MONSTERS.map((m) => m.id);
+export const MONSTER_ORDER: MonsterKind[] = TIER_MONSTER_ORDER;
+export const ALL_MONSTER_KINDS: MonsterKind[] = [...LEGACY_MONSTER_ORDER, ...TIER_MONSTER_ORDER];
+
+for (const tm of TIER_MONSTERS) {
+  MONSTER_HABITAT[tm.id] = `${tm.mapRange} · ${tm.zoneName}`;
+}
+
+const TIER_MONSTER_BASES = Object.fromEntries(
+  TIER_MONSTERS.map((tm) => [
+    tm.id,
+    {
+      id: tm.id,
+      kind: tm.id as MonsterKind,
+      name: tm.name,
+      hp: tm.hp,
+      atk: tm.atk,
+      def: tm.def,
+      flee: tm.flee,
+      interval: tm.interval,
+      exp: tm.exp,
+      zeny: tm.zeny,
+      attackType: tm.attackType,
+      attackRange: tm.attackRange,
+      moveSpeed: tm.moveSpeed,
+    } satisfies MonsterBase,
+  ]),
+) as Record<TierMonsterKind, MonsterBase>;
+
+export const MONSTERS: Record<MonsterKind, MonsterBase> = {
+  ...LEGACY_MONSTERS,
+  ...TIER_MONSTER_BASES,
+};
+
+export const BOSS_NAMES: Record<MonsterKind, string> = {
+  S: 'ราชาสไลม์ชมพู',
+  H: 'ราชาตั๊กแตนเขียว',
+  W: 'จ่าฝูงหมาป่าทุ่งหญ้า',
+  M: 'ราชินีเห็ดพิษ',
+  B: 'จ้าวค้างคาวราตรี',
+  G: 'ราชาโกเลมหิน',
+  SC: 'ราชินีแมงป่องทราย',
+  MU: 'ฟาโรห์มัมมี่',
+  AN: 'มหาเทพอะนูบิส',
+  YE: 'ราชันย์เยติ',
+  IS: 'จ้าววิญญาณน้ำแข็ง',
+  ID: 'จักรพรรดิมังกรน้ำแข็ง',
+  IM: 'จ้าวอิมป์เพลิง',
+  LK: 'แม่ทัพอัศวินลาวา',
+  PH: 'ฟีนิกซ์อมตะ',
+  GA: 'ราชันย์การ์กอยล์',
+  DK: 'จอมทัพความมืด',
+  DL: 'มหาจอมมารแห่งมิดการ์ด',
+  ...(Object.fromEntries(
+    TIER_MONSTERS.map((tm) => [tm.id, tm.isBoss ? tm.name : `จ้าว${tm.name}`]),
+  ) as Record<TierMonsterKind, string>),
+};
+
+export const BOSSES: Record<MonsterKind, MonsterBase> = Object.fromEntries(
+  ALL_MONSTER_KINDS.map((kind, idx) => {
+    const m = MONSTERS[kind];
+    return [
+      kind,
+      {
+        id: kind.startsWith('tm_') ? `b_${kind}` : `b${String(idx + 1).padStart(5, '0')}`,
+        kind,
+        name: BOSS_NAMES[kind],
+        hp: roundHalfEven(m.hp * BALANCE.bossHpMult),
+        atk: roundHalfEven(m.atk * BALANCE.bossAtkMult),
+        def: m.def + BALANCE.bossDefBonus,
+        flee: m.flee,
+        interval: Math.max(0.8, Number((m.interval * BALANCE.bossIntervalMult).toFixed(2))),
+        exp: roundHalfEven(m.exp * BALANCE.bossExpMult),
+        zeny: roundHalfEven(m.zeny * BALANCE.bossZenyMult),
+        attackType: m.attackType,
+        attackRange: m.attackRange,
+        moveSpeed: m.moveSpeed,
+      },
+    ];
+  }),
+) as Record<MonsterKind, MonsterBase>;
+
+function scaleBaseMonster(b: MonsterBase, kind: MonsterKind, floor: number): ScaledMonster {
+  const n = floor - 1;
+  const profile = getMonsterCombatProfile(b);
+  return {
+    kind,
+    name: b.name,
+    hp: roundHalfEven(b.hp * (1 + FLOOR_SCALE.hp * n)),
+    atk: roundHalfEven(b.atk * (1 + FLOOR_SCALE.atk * n)),
+    def: b.def + FLOOR_SCALE.def * n,
+    flee: b.flee + FLOOR_SCALE.flee * n,
+    interval: b.interval,
+    exp: roundHalfEven(b.exp * (1 + FLOOR_SCALE.exp * n)),
+    zeny: roundHalfEven(b.zeny * (1 + FLOOR_SCALE.zeny * n)),
+    ...profile,
+  };
+}
+
+export function scaleMonster(kind: MonsterKind, floor: number): ScaledMonster {
+  return scaleBaseMonster(MONSTERS[kind], kind, floor);
+}
+
+export function scaleBoss(kind: MonsterKind, floor: number): ScaledMonster {
+  return scaleBaseMonster(BOSSES[kind], kind, floor);
+}
+
+export function getTierMonsterDef(kind: MonsterKind): TierMonsterDef | undefined {
+  return (TIER_MONSTERS_BY_ID as Record<string, TierMonsterDef | undefined>)[kind];
+}
 
 export function getTierMonsters(tier: TierZoneInfo['tier']): TierMonsterDef[] {
   return TIER_MONSTERS.filter((m) => m.tier === tier);
