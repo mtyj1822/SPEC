@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useGame } from '../store/gameStore';
 import { formatFloor } from '../data/floors';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { APP_VERSION, RELEASE_NOTES } from '../data/changelog';
 
 export function SystemPanel() {
   const lastSavedAt = useGame((s) => s.lastSavedAt);
@@ -27,6 +28,7 @@ export function SystemPanel() {
   const syncCloudNow = useGame((s) => s.syncCloudNow);
 
   const [confirm, setConfirm] = useState(false);
+  const [showAbout, setShowAbout] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [authMsg, setAuthMsg] = useState<string | null>(null);
@@ -263,6 +265,57 @@ export function SystemPanel() {
           </div>
         </div>
       )}
+
+      <div className="ro-inset space-y-1.5 p-2">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <div className="font-bold text-slate-100">ℹ️ เกี่ยวกับเกม (About)</div>
+            <div className="text-[10px] text-slate-300">
+              เวอร์ชันล่าสุด: <span className="font-mono font-bold text-amber-300">v{APP_VERSION}</span>
+              {RELEASE_NOTES[0]?.date ? ` (${RELEASE_NOTES[0].date})` : ''}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowAbout((v) => !v)}
+            className="ro-menu-btn shrink-0 px-2.5 py-1 text-[11px] font-semibold active:scale-95"
+          >
+            {showAbout ? 'ซ่อนรายละเอียด' : 'ดูอัปเดต & สิ่งที่ควรตรวจ'}
+          </button>
+        </div>
+
+        {showAbout && (
+          <div className="space-y-2 border-t border-slate-700/70 pt-2 text-[11px]">
+            {RELEASE_NOTES.map((note, idx) => (
+              <div key={note.version} className="space-y-1 rounded bg-slate-900/60 p-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-amber-200">
+                    v{note.version} {idx === 0 ? '· ล่าสุด' : ''}
+                  </span>
+                  <span className="text-[10px] text-slate-400">{note.date}</span>
+                </div>
+                <div className="font-semibold text-slate-100">{note.title}</div>
+                <div>
+                  <div className="font-semibold text-sky-300">แก้และเพิ่มอะไร:</div>
+                  <ul className="list-disc space-y-0.5 pl-4 text-slate-300">
+                    {note.changes.map((c, i) => (
+                      <li key={i}>{c}</li>
+                    ))}
+                  </ul>
+                </div>
+                <div>
+                  <div className="font-semibold text-emerald-300">สิ่งที่ควรตรวจสอบ:</div>
+                  <ul className="list-disc space-y-0.5 pl-4 text-slate-300">
+                    {note.checkItems.map((c, i) => (
+                      <li key={i}>{c}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       <div className="border-t border-slate-600 pt-2">
         {!confirm ? (
