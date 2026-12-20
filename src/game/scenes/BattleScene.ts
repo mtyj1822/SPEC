@@ -10,8 +10,8 @@ const S = 4; // ขยายพิกเซล
 const FONT = '"Chakra Petch", "Noto Sans Thai", sans-serif';
 
 const TIER_TINTS: Record<number, number> = {
-  1: 0xd9f99d, 2: 0xfde68a, 3: 0xbae6fd, 4: 0xfca5a5, 5: 0xd8b4fe,
-  6: 0xa3e635, 7: 0xfef9c3, 8: 0x5eead4, 9: 0x94a3b8, 10: 0xf9a8d4,
+  1: 0xffffff, 2: 0xfef3c7, 3: 0xe0f2fe, 4: 0xfecaca, 5: 0xe9d5ff,
+  6: 0xd9f99d, 7: 0xfef9c3, 8: 0x99f6e4, 9: 0xcbd5e1, 10: 0xfbcfe8,
 };
 
 const HAND_ANCHORS: Array<{ x: number; y: number; deg: number }> = [
@@ -37,14 +37,14 @@ const OFFHAND_ANCHORS: Array<{ x: number; y: number; deg: number }> = [
 ];
 
 const HEAD_ANCHORS: Array<{ x: number; y: number; deg: number }> = [
-  { x: -1, y: -71, deg: 0 },
-  { x: 1, y: -73, deg: 2 },
-  { x: 0, y: -70, deg: 0 },
-  { x: 2, y: -73, deg: 3 },
-  { x: -2, y: -70, deg: -6 },
-  { x: 4, y: -68, deg: 8 },
-  { x: 6, y: -66, deg: 10 },
-  { x: -7, y: -67, deg: -16 },
+  { x: 1, y: -77, deg: 0 },
+  { x: 2, y: -78, deg: 2 },
+  { x: 1, y: -76, deg: 0 },
+  { x: 3, y: -78, deg: 3 },
+  { x: 0, y: -75, deg: -6 },
+  { x: 6, y: -73, deg: 8 },
+  { x: 8, y: -71, deg: 10 },
+  { x: -5, y: -72, deg: -16 },
 ];
 
 interface EnemyView {
@@ -147,8 +147,8 @@ export class BattleScene extends Phaser.Scene {
         repeat: 0,
       });
     }
-    this.pdWing = this.add.sprite(-10, -46, this.usePngGear ? 'paperdoll_gear' : 'pd_wing', this.usePngGear ? 7 : 0)
-      .setScale(this.usePngGear ? 0.52 : 2.3)
+    this.pdWing = this.add.sprite(-10, -54, this.usePngGear ? 'paperdoll_gear' : 'pd_wing', this.usePngGear ? 7 : 0)
+      .setScale(this.usePngGear ? 0.44 : 2.3)
       .setVisible(false);
     this.hero = this.add.sprite(0, 0, heroKey, 0).setOrigin(0.5, 1).setScale(heroScale);
     this.pdArmor = this.add.sprite(0, 0, usePngArmor ? 'paperdoll_armor' : 'pd_armor', 0)
@@ -158,8 +158,8 @@ export class BattleScene extends Phaser.Scene {
     this.pdOffhand = this.add.sprite(-12, -35, this.usePngGear ? 'paperdoll_gear' : 'pd_offhand', this.usePngGear ? 3 : 0)
       .setScale(this.usePngGear ? 0.24 : 1.9)
       .setVisible(false);
-    this.pdHat = this.add.sprite(-1, -71, this.usePngGear ? 'paperdoll_gear' : 'pd_hat', this.usePngGear ? 5 : 0)
-      .setScale(this.usePngGear ? 0.28 : 2.1)
+    this.pdHat = this.add.sprite(1, -77, this.usePngGear ? 'paperdoll_gear' : 'pd_hat', this.usePngGear ? 5 : 0)
+      .setScale(this.usePngGear ? 0.22 : 2.1)
       .setVisible(false);
     this.pdWeapon = this.add.sprite(14, -35, this.usePngGear ? 'paperdoll_gear' : 'pd_wpn_melee', 0)
       .setOrigin(0.22, 0.78)
@@ -352,15 +352,16 @@ export class BattleScene extends Phaser.Scene {
     const hA = HAND_ANCHORS[idx];
     const oA = OFFHAND_ANCHORS[idx];
     const hdA = HEAD_ANCHORS[idx];
-    this.pdWeapon.setPosition(hA.x, hA.y + idleBob).setAngle(hA.deg + idleRot);
+    const isBow = this.usePngGear && Number(this.pdWeapon.frame?.name) === 1;
+    this.pdWeapon.setPosition(hA.x + (isBow ? 4 : 0), hA.y + idleBob).setAngle(hA.deg + idleRot);
     this.pdOffhand.setPosition(oA.x, oA.y + idleBob).setAngle(oA.deg - idleRot * 0.6);
     this.pdHat.setPosition(hdA.x, hdA.y + idleBob * 0.7).setAngle(hdA.deg);
 
     // ปีกกระพือเบาๆ ตลอดเวลา
     const flap = Math.sin(this.clock * 8);
-    const baseWingScale = this.usePngGear ? 0.52 : 2.3;
+    const baseWingScale = this.usePngGear ? 0.44 : 2.3;
     this.pdWing
-      .setPosition(-10 + (idx === 7 ? -4 : 0), -46 + flap * 2)
+      .setPosition(-10 + (idx === 7 ? -4 : 0), -54 + flap * 2)
       .setScale(baseWingScale + flap * (this.usePngGear ? 0.05 : 0.16), baseWingScale - flap * (this.usePngGear ? 0.03 : 0.1))
       .setAngle(flap * 4);
   }
