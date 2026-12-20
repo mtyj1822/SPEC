@@ -1,9 +1,8 @@
 import { BALANCE } from '../data/balance';
-import { rollEquipmentDrop, type EquipmentId } from '../data/equipment';
+import { type EquipmentId } from '../data/equipment';
 import { getFloorEnhanceMaterial, getFloorOreTier, type MaterialId } from '../data/materials';
 import { expForNext, jobExpForNext } from '../data/stats';
 import type { FloorRecord } from '../game/battleEngine';
-import { seededRng } from './combat';
 
 export interface OfflineReward {
   floor: number;
@@ -96,16 +95,7 @@ export function calculateOfflineRewards(params: {
   const redPotion = Math.floor(runs * params.record.kills * BALANCE.potionDropRate);
   const bluePotion = Math.floor(runs * params.record.kills * BALANCE.bluePotionDropRate);
   const kills = Math.floor(runs * params.record.kills);
-  const freeSlots = Math.max(0, params.bagFreeSlots ?? BALANCE.maxBagSlots);
-  const rawEquipCount = Math.floor(runs * params.record.kills * BALANCE.equipDropRate);
-  const equipCount = Math.min(freeSlots, rawEquipCount);
   const equipmentDrops: EquipmentId[] = [];
-  if (equipCount > 0) {
-    const rng = seededRng(Math.floor(params.floor * 1000 + seconds + kills));
-    for (let i = 0; i < equipCount; i++) {
-      equipmentDrops.push(rollEquipmentDrop(false, rng));
-    }
-  }
   const materialDrops: Partial<Record<MaterialId, number>> = {};
   const enhQty = Math.floor(kills * 0.25 + runs * 2);
   if (enhQty > 0) materialDrops[getFloorEnhanceMaterial(params.floor)] = enhQty;

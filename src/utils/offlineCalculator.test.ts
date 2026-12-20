@@ -27,7 +27,7 @@ describe('offlineCalculator', () => {
     expect(r!.exp).toBe(4500);
     expect(r!.zeny).toBe(1500);
     expect(r!.redPotion).toBe(40); // floor(5 * 100 * 0.08)
-    expect(r!.equipmentDrops.length).toBe(20); // floor(5 * 100 * 0.04)
+    expect(r!.equipmentDrops.length).toBe(0);
     expect(r!.kills).toBe(500);
     expect(r!.levelsGained).toBeGreaterThan(0);
     expect(r!.statPointsGained).toBe(r!.levelsGained * 3);
@@ -67,7 +67,7 @@ describe('offlineCalculator', () => {
     })).toBeNull();
   });
 
-  it('caps offline equipment drops by available bag slots', () => {
+  it('does not drop normal equipment offline', () => {
     const r = calculateOfflineRewards({
       floor: 1,
       elapsedSeconds: 600,
@@ -77,7 +77,7 @@ describe('offlineCalculator', () => {
       heroExp: 0,
       bagFreeSlots: 3,
     });
-    expect(r!.equipmentDrops.length).toBe(3);
+    expect(r!.equipmentDrops.length).toBe(0);
   });
 
   it('formats duration in Thai', () => {

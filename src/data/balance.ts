@@ -24,10 +24,10 @@ export const BALANCE = {
   bluePotionRefillTarget: 10,
   bluePotionPrice: 35,
 
-  // อุปกรณ์และกระเป๋า (M3.1)
+  // อุปกรณ์และกระเป๋า (M3.1) — ยกเลิกการดรอปอุปกรณ์ปกติ (ให้คราฟต์อุปกรณ์ Tier เท่านั้น)
   maxBagSlots: 30,
-  equipDropRate: 0.04,
-  bossEquipDropRate: 0.3,
+  equipDropRate: 0,
+  bossEquipDropRate: 0,
   salvageRewards: {
     common: { matId: 'mat_enhance_t1' as const, qty: 1 },
     uncommon: {
