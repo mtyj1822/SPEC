@@ -42,6 +42,13 @@ export class BattleScene extends Phaser.Scene {
 
   constructor() { super('Battle'); }
 
+  preload(): void {
+    this.load.spritesheet('hero_png', '/assets/hero-spritesheet.png', {
+      frameWidth: 128,
+      frameHeight: 128,
+    });
+  }
+
   create(): void {
     buildSpriteTextures(this);
     buildBackgroundTextures(this);
@@ -54,33 +61,36 @@ export class BattleScene extends Phaser.Scene {
     this.obelisk = this.add.image(0, 0, 'obelisk').setOrigin(0.5, 1).setScale(S).setVisible(false);
     this.dirt = this.add.rectangle(0, 0, 10, 10, 0x9b6b3f).setOrigin(0, 0);
     this.ground = this.add.tileSprite(0, 0, 10, 10, 'ground').setOrigin(0, 0);
+    const usePng = this.textures.exists('hero_png') && this.textures.get('hero_png').frameTotal > 1;
+    const heroKey = usePng ? 'hero_png' : 'hero';
+    const heroScale = usePng ? 0.68 : S;
     if (!this.anims.exists('hero_idle')) {
       this.anims.create({
         key: 'hero_idle',
-        frames: this.anims.generateFrameNumbers('hero', { frames: [0, 1] }),
+        frames: this.anims.generateFrameNumbers(heroKey, { frames: usePng ? [0] : [0, 1] }),
         frameRate: 3,
-        repeat: -1,
+        repeat: usePng ? 0 : -1,
       });
       this.anims.create({
         key: 'hero_walk',
-        frames: this.anims.generateFrameNumbers('hero', { frames: [2, 3, 4, 5] }),
+        frames: this.anims.generateFrameNumbers(heroKey, { frames: usePng ? [1, 2, 3, 2] : [2, 3, 4, 5] }),
         frameRate: 8,
         repeat: -1,
       });
       this.anims.create({
         key: 'hero_attack',
-        frames: this.anims.generateFrameNumbers('hero', { frames: [6, 7, 8] }),
+        frames: this.anims.generateFrameNumbers(heroKey, { frames: usePng ? [4, 5, 6] : [6, 7, 8] }),
         frameRate: 12,
         repeat: 0,
       });
       this.anims.create({
         key: 'hero_hurt',
-        frames: [{ key: 'hero', frame: 9 }],
+        frames: [{ key: heroKey, frame: usePng ? 7 : 9 }],
         frameRate: 6,
         repeat: 0,
       });
     }
-    this.hero = this.add.sprite(0, 0, 'hero', 0).setOrigin(0.5, 1).setScale(S).setDepth(11);
+    this.hero = this.add.sprite(0, 0, heroKey, 0).setOrigin(0.5, 1).setScale(heroScale).setDepth(11);
     this.hero.play('hero_idle');
     this.scale.on('resize', this.layout, this);
     this.layout();
@@ -167,7 +177,7 @@ export class BattleScene extends Phaser.Scene {
     this.hero.setPosition(this.heroX + this.heroLunge, this.feetY + bob);
     if (b.phase === 'dead') {
       this.hero.stop();
-      this.hero.setFrame(9);
+      this.hero.setFrame(this.hero.texture.key === 'hero_png' ? 7 : 9);
       this.hero.setAngle(80).setAlpha(0.7);
     } else {
       this.hero.setAngle(0).setAlpha(1);

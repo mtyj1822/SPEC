@@ -6,9 +6,22 @@ export interface ReleaseNote {
   checkItems: string[];
 }
 
-export const APP_VERSION = '0.1.9';
+export const APP_VERSION = '0.1.10';
 
 export const RELEASE_NOTES: ReleaseNote[] = [
+  {
+    version: '0.1.10',
+    date: '2026-12-20',
+    title: 'ใช้ภาพ Sprite Sheet ตัวละครจริงแบบ PNG หลายเฟรม (hero-spritesheet.png)',
+    changes: [
+      'สร้างภาพ Sprite Sheet ตัวละครพิกเซลแบบโปร่งใส 8 เฟรม (public/assets/hero-spritesheet.png): ยืน (Idle), เดิน 3 จังหวะ (Walk), ง้างดาบ/ฟันแสงสีทอง/ตามจังหวะ (Attack) และโดนตี (Hurt)',
+      'ให้ BattleScene โหลดภาพ Sprite Sheet จริงมาเล่นแอนิเมชัน (พร้อม fallback สไปรต์พิกเซลเดิมอัตโนมัติ)',
+    ],
+    checkItems: [
+      'เข้าเกมแล้วสังเกตตัวละครหลัก ต้องเป็นภาพนักดาบเกราะเงินผ้าคลุมแดงที่มีท่าเดิน ท่ายืน และท่าฟันดาบแสงสีทอง',
+      'เช็กป้ายเวอร์ชันในหน้า System → About ว่าเป็น v0.1.10',
+    ],
+  },
   {
     version: '0.1.9',
     date: '2026-12-20',
