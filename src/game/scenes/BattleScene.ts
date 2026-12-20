@@ -37,6 +37,7 @@ export class BattleScene extends Phaser.Scene {
   private clock = 0;
   private floatIdx = 0;
   private enemies = new Map<number, EnemyView>();
+  private lastEnemyPos = new Map<number, { x: number; y: number }>();
 
   constructor() { super('Battle'); }
 
@@ -140,6 +141,7 @@ export class BattleScene extends Phaser.Scene {
     this.syncEnemies(b.enemies, dt);
     const evs = b.events.splice(0);
     for (const e of evs) this.handleEvent(e);
+    this.lastEnemyPos.clear();
   }
 
   private distanceToX(distance: number): number {
@@ -154,6 +156,8 @@ export class BattleScene extends Phaser.Scene {
     const alive = new Set(list.map((e) => e.id));
     for (const [id, v] of this.enemies) {
       if (!alive.has(id)) {
+        // เก็บตำแหน่งล่าสุดไว้ให้ damage นัดปิดฉากแสดงตรงจุดที่มอนสเตอร์ตาย
+        this.lastEnemyPos.set(id, { x: v.img.x, y: v.img.y - v.img.displayHeight / 2 });
         this.enemies.delete(id);
         v.bar.destroy();
         this.tweens.add({ targets: v.img, alpha: 0, scaleY: 0.2, duration: 220, onComplete: () => v.img.destroy() });
@@ -204,15 +208,17 @@ export class BattleScene extends Phaser.Scene {
 
   private enemyPos(id: number): { x: number; y: number } {
     const v = this.enemies.get(id);
-    if (!v) return { x: this.scale.width * 0.6, y: this.feetY - 30 };
-    return { x: v.img.x, y: this.feetY + v.laneY - v.img.displayHeight / 2 };
+    if (v) return { x: v.img.x, y: v.img.y - v.img.displayHeight / 2 };
+    const last = this.lastEnemyPos.get(id);
+    if (last) return last;
+    return { x: this.scale.width * 0.6, y: this.feetY - 30 };
   }
 
   private float(x: number, y: number, text: string, color: string, size = 18): void {
     const slot = this.floatIdx++ % 4;
     const ox = (slot % 2 === 0 ? -1 : 1) * (6 + slot * 3);
     const oy = -slot * 11;
-    const t = this.add.text(x + ox, Math.max(y + oy, 100), text, {
+    const t = this.add.text(x + ox, Math.max(y + oy, 40), text, {
       fontFamily: FONT,
       fontSize: `${size}px`,
       fontStyle: 'bold',

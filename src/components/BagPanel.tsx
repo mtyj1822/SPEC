@@ -568,9 +568,14 @@ export function BagPanel() {
                   def ? RARITY_CARD_BG[def.rarity] : 'border-dashed border-slate-600/70 bg-blue-950/30 opacity-75'
                 }`}
               >
-                {(slotEnh > 0 || (inst && inst.refineLevel > 0)) && (
-                  <span className="absolute right-0.5 top-0.5 rounded bg-amber-500/90 px-1 text-[8px] font-bold text-black">
-                    {inst && inst.refineLevel > 0 ? `R+${inst.refineLevel}` : `E+${slotEnh}`}
+                {inst && inst.refineLevel > 0 && (
+                  <span className="absolute right-0.5 top-0.5 rounded bg-amber-500/90 px-1 text-[8px] font-bold leading-tight text-black">
+                    R+{inst.refineLevel}
+                  </span>
+                )}
+                {slotEnh > 0 && (
+                  <span className="absolute bottom-0.5 right-0.5 rounded bg-sky-500/90 px-1 text-[8px] font-bold leading-tight text-black">
+                    E+{slotEnh}
                   </span>
                 )}
                 <div className="text-base leading-none">{def ? def.icon : slotMeta.icon}</div>
@@ -642,9 +647,14 @@ export function BagPanel() {
                   onClick={() => { setBagFullMsg(false); setSelected({ kind: 'bag', index: idx, inst }); }}
                   className={`relative flex h-11 min-w-0 flex-col items-center justify-center rounded border-2 px-0.5 text-center active:scale-95 ${RARITY_CARD_BG[def.rarity]}`}
                 >
-                  {(inst.enhanceLevel > 0 || inst.refineLevel > 0) && (
-                    <span className="absolute right-0.5 top-0 text-[8px] font-bold text-amber-700">
-                      +{inst.refineLevel > 0 ? inst.refineLevel : inst.enhanceLevel}
+                  {inst.refineLevel > 0 && (
+                    <span className="absolute right-0.5 top-0.5 rounded bg-amber-500/90 px-1 text-[8px] font-bold leading-tight text-black">
+                      R+{inst.refineLevel}
+                    </span>
+                  )}
+                  {inst.enhanceLevel > 0 && (
+                    <span className="absolute bottom-0.5 right-0.5 rounded bg-sky-500/90 px-1 text-[8px] font-bold leading-tight text-black">
+                      E+{inst.enhanceLevel}
                     </span>
                   )}
                   <span className="text-sm leading-none">{def.icon}</span>
