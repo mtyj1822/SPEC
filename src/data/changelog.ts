@@ -6,9 +6,23 @@ export interface ReleaseNote {
   checkItems: string[];
 }
 
-export const APP_VERSION = '0.1.11';
+export const APP_VERSION = '0.1.12';
 
 export const RELEASE_NOTES: ReleaseNote[] = [
+  {
+    version: '0.1.12',
+    date: '2026-12-20',
+    title: 'อัปเกรดชิ้นส่วน Paper-doll เป็นภาพ PNG ละเอียด + ชุดเกราะแอนิเมชัน 8 เฟรม',
+    changes: [
+      'เปลี่ยนชิ้นส่วนอุปกรณ์ Paper-doll (ดาบ, ธนู, คทา, โล่, หมวก, ปีก) เป็นภาพ PNG พิกเซลละเอียด (public/assets/paperdoll-gear.png) แทนบล็อกพิกเซลเดิม',
+      'เพิ่ม Sprite Sheet เกราะและสนับแข้ง 8 เฟรม (public/assets/paperdoll-armor.png) ที่ขยับตามท่าเดิน ท่าฟัน และท่าโดนตีของตัวละครฐานทุกเฟรม',
+    ],
+    checkItems: [
+      'ลองสวมใส่เกราะ/กางเกง แล้วดูท่าเดินและท่าฟันในฉากต่อสู้ เกราะต้องขยับตามตัวละครทุกเฟรม',
+      'ลองสวมใส่อาวุธ (ดาบ/ธนู/คทา), โล่, หมวก และปีก ต้องแสดงภาพ PNG ละเอียดและขยับตามตำแหน่งมือ/หัว/หลัง',
+      'เช็กป้ายเวอร์ชันในหน้า System → About ว่าเป็น v0.1.12',
+    ],
+  },
   {
     version: '0.1.11',
     date: '2026-12-20',

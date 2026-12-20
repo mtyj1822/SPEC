@@ -69,12 +69,12 @@ export class BattleScene extends Phaser.Scene {
   private currentBiome: BiomeId = 'grass';
   private heroContainer!: Phaser.GameObjects.Container;
   private hero!: Phaser.GameObjects.Sprite;
-  private pdWing!: Phaser.GameObjects.Image;
-  private pdPants!: Phaser.GameObjects.Image;
-  private pdArmor!: Phaser.GameObjects.Image;
-  private pdOffhand!: Phaser.GameObjects.Image;
-  private pdHat!: Phaser.GameObjects.Image;
-  private pdWeapon!: Phaser.GameObjects.Image;
+  private pdWing!: Phaser.GameObjects.Sprite;
+  private pdArmor!: Phaser.GameObjects.Sprite;
+  private pdOffhand!: Phaser.GameObjects.Sprite;
+  private pdHat!: Phaser.GameObjects.Sprite;
+  private pdWeapon!: Phaser.GameObjects.Sprite;
+  private usePngGear = false;
   private lastGearSig = '';
   private heroX = 0;
   private heroLunge = 0;
@@ -94,6 +94,14 @@ export class BattleScene extends Phaser.Scene {
       frameWidth: 128,
       frameHeight: 128,
     });
+    this.load.spritesheet('paperdoll_armor', '/assets/paperdoll-armor.png', {
+      frameWidth: 128,
+      frameHeight: 128,
+    });
+    this.load.spritesheet('paperdoll_gear', '/assets/paperdoll-gear.png', {
+      frameWidth: 128,
+      frameHeight: 128,
+    });
   }
 
   create(): void {
@@ -109,6 +117,8 @@ export class BattleScene extends Phaser.Scene {
     this.dirt = this.add.rectangle(0, 0, 10, 10, 0x9b6b3f).setOrigin(0, 0);
     this.ground = this.add.tileSprite(0, 0, 10, 10, 'ground').setOrigin(0, 0);
     const usePaperdoll = this.textures.exists('paperdoll_body') && this.textures.get('paperdoll_body').frameTotal > 1;
+    const usePngArmor = this.textures.exists('paperdoll_armor') && this.textures.get('paperdoll_armor').frameTotal > 1;
+    this.usePngGear = this.textures.exists('paperdoll_gear') && this.textures.get('paperdoll_gear').frameTotal > 1;
     const heroKey = usePaperdoll ? 'paperdoll_body' : 'hero';
     const heroScale = usePaperdoll ? 0.68 : S;
     if (!this.anims.exists('hero_idle')) {
@@ -137,17 +147,27 @@ export class BattleScene extends Phaser.Scene {
         repeat: 0,
       });
     }
-    this.pdWing = this.add.image(-10, -44, 'pd_wing').setScale(2.3).setVisible(false);
+    this.pdWing = this.add.sprite(-10, -46, this.usePngGear ? 'paperdoll_gear' : 'pd_wing', this.usePngGear ? 7 : 0)
+      .setScale(this.usePngGear ? 0.52 : 2.3)
+      .setVisible(false);
     this.hero = this.add.sprite(0, 0, heroKey, 0).setOrigin(0.5, 1).setScale(heroScale);
-    this.pdPants = this.add.image(0, -19, 'pd_pants').setScale(2.3).setVisible(false);
-    this.pdArmor = this.add.image(0, -37, 'pd_armor').setScale(2.45).setVisible(false);
-    this.pdOffhand = this.add.image(-12, -35, 'pd_offhand').setScale(1.9).setVisible(false);
-    this.pdHat = this.add.image(-1, -71, 'pd_hat').setScale(2.1).setVisible(false);
-    this.pdWeapon = this.add.image(14, -35, 'pd_wpn_melee').setOrigin(0.2, 0.8).setScale(2.2).setVisible(false);
+    this.pdArmor = this.add.sprite(0, 0, usePngArmor ? 'paperdoll_armor' : 'pd_armor', 0)
+      .setOrigin(0.5, usePngArmor ? 1 : 0.5)
+      .setScale(usePngArmor ? 0.68 : 2.45)
+      .setVisible(false);
+    this.pdOffhand = this.add.sprite(-12, -35, this.usePngGear ? 'paperdoll_gear' : 'pd_offhand', this.usePngGear ? 3 : 0)
+      .setScale(this.usePngGear ? 0.24 : 1.9)
+      .setVisible(false);
+    this.pdHat = this.add.sprite(-1, -71, this.usePngGear ? 'paperdoll_gear' : 'pd_hat', this.usePngGear ? 5 : 0)
+      .setScale(this.usePngGear ? 0.28 : 2.1)
+      .setVisible(false);
+    this.pdWeapon = this.add.sprite(14, -35, this.usePngGear ? 'paperdoll_gear' : 'pd_wpn_melee', 0)
+      .setOrigin(0.22, 0.78)
+      .setScale(this.usePngGear ? 0.34 : 2.2)
+      .setVisible(false);
     this.heroContainer = this.add.container(0, 0, [
       this.pdWing,
       this.hero,
-      this.pdPants,
       this.pdArmor,
       this.pdOffhand,
       this.pdHat,
@@ -283,8 +303,14 @@ export class BattleScene extends Phaser.Scene {
     if (eq.weapon) {
       const def = EQUIPMENT[eq.weapon.itemId];
       const atkType = def?.attackType ?? 'melee';
-      const tex = atkType === 'ranged' ? 'pd_wpn_ranged' : atkType === 'magic' ? 'pd_wpn_magic' : 'pd_wpn_melee';
-      this.pdWeapon.setTexture(tex).setTint(this.getTierTint(eq.weapon.itemId)).setVisible(true);
+      if (this.usePngGear) {
+        const frame = atkType === 'ranged' ? 1 : atkType === 'magic' ? 2 : 0;
+        this.pdWeapon.setTexture('paperdoll_gear', frame).setOrigin(atkType === 'ranged' ? 0.45 : 0.22, atkType === 'ranged' ? 0.5 : 0.78);
+      } else {
+        const tex = atkType === 'ranged' ? 'pd_wpn_ranged' : atkType === 'magic' ? 'pd_wpn_magic' : 'pd_wpn_melee';
+        this.pdWeapon.setTexture(tex);
+      }
+      this.pdWeapon.setTint(this.getTierTint(eq.weapon.itemId)).setVisible(true);
     } else {
       this.pdWeapon.setVisible(false);
     }
@@ -295,16 +321,11 @@ export class BattleScene extends Phaser.Scene {
       this.pdOffhand.setVisible(false);
     }
 
-    if (eq.armor) {
-      this.pdArmor.setTint(this.getTierTint(eq.armor.itemId)).setVisible(true);
+    const bodyArmorItem = eq.armor ?? eq.pants;
+    if (bodyArmorItem) {
+      this.pdArmor.setTint(this.getTierTint(bodyArmorItem.itemId)).setVisible(true);
     } else {
       this.pdArmor.setVisible(false);
-    }
-
-    if (eq.pants) {
-      this.pdPants.setTint(this.getTierTint(eq.pants.itemId)).setVisible(true);
-    } else {
-      this.pdPants.setVisible(false);
     }
 
     if (eq.hat) {
@@ -323,13 +344,16 @@ export class BattleScene extends Phaser.Scene {
   private syncPaperdollAnchors(): void {
     const f = Number(this.hero.frame?.name ?? 0);
     const idx = Number.isFinite(f) ? Math.max(0, Math.min(7, f)) : 0;
+    if (this.pdArmor.visible && this.pdArmor.texture.key === 'paperdoll_armor') {
+      this.pdArmor.setFrame(idx);
+    }
     const hA = HAND_ANCHORS[idx];
     const oA = OFFHAND_ANCHORS[idx];
     const hdA = HEAD_ANCHORS[idx];
     this.pdWeapon.setPosition(hA.x, hA.y).setAngle(hA.deg);
     this.pdOffhand.setPosition(oA.x, oA.y).setAngle(oA.deg);
     this.pdHat.setPosition(hdA.x, hdA.y).setAngle(hdA.deg);
-    this.pdWing.setPosition(-10 + (idx === 7 ? -4 : 0), -44 + (idx === 1 || idx === 3 ? -1 : 0));
+    this.pdWing.setPosition(-10 + (idx === 7 ? -4 : 0), -46 + (idx === 1 || idx === 3 ? -1 : 0));
   }
 
   private distanceToX(distance: number): number {
