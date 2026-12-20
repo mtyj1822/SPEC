@@ -7,7 +7,7 @@ body {
   font-family: 'Chakra Petch', 'Noto Sans Thai', sans-serif;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
-  background: #080d1a;
+  background: #120b06;
 }
 canvas { image-rendering: pixelated; display: block; }
 
@@ -15,52 +15,58 @@ canvas { image-rendering: pixelated; display: block; }
 * { scrollbar-width: none; -ms-overflow-style: none; }
 *::-webkit-scrollbar { display: none; }
 
-/* ============ Knight-Era Pixel RPG Window Skin ============ */
+/* ============ Warm Fantasy Wood & Parchment RPG Window Skin ============ */
 .ro-window {
-  background: linear-gradient(180deg, #16233d 0%, #0e172b 100%);
-  border: 2px solid #b48a3e;
-  border-radius: 2px;
-  box-shadow: inset 0 0 0 1px #2b3f6b, 0 2px 0 rgba(0, 0, 0, 0.65);
-  color: #e2e8f0;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(212, 162, 89, 0.08), transparent 65%),
+    linear-gradient(180deg, #271a11 0%, #1a110b 100%);
+  border: 2px solid #8c5828;
+  border-radius: 4px;
+  box-shadow:
+    inset 0 0 0 1px #d4a259,
+    inset 0 0 12px rgba(0, 0, 0, 0.55),
+    0 3px 0 rgba(12, 7, 3, 0.85);
+  color: #f4e8d4;
 }
 .ro-title {
-  background: linear-gradient(180deg, #243963 0%, #15223d 100%);
-  color: #f6d365;
+  background: linear-gradient(180deg, #523018 0%, #361e0e 100%);
+  color: #f8d87c;
   font-weight: 700;
   font-size: 11px;
   line-height: 1;
-  padding: 4px 8px;
-  text-shadow: 0 1px 0 #090e1a;
-  border-bottom: 1px solid #b48a3e;
+  padding: 5px 8px;
+  text-shadow: 0 1px 0 #140a04;
+  border-bottom: 1px solid #c69142;
+  box-shadow: inset 0 1px 0 rgba(255, 224, 160, 0.2);
   letter-spacing: 0.02em;
 }
 .ro-inset {
-  background: #0b1222;
-  border: 1px solid #354a78;
-  box-shadow: inset 1px 1px 0 #060a14;
-  border-radius: 2px;
+  background: #150d08;
+  border: 1px solid #633e22;
+  box-shadow: inset 1px 1px 0 #0b0603, inset 0 0 8px rgba(0, 0, 0, 0.45);
+  border-radius: 3px;
 }
 .ro-menu-btn {
-  background: linear-gradient(180deg, #263a66 0%, #192847 100%);
-  border: 1px solid #5b73a8;
-  border-radius: 2px;
-  color: #eef2ff;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  background: linear-gradient(180deg, #492d19 0%, #2f1c0f 100%);
+  border: 1px solid #8d5c33;
+  border-radius: 3px;
+  color: #f5e6cf;
+  box-shadow: inset 0 1px 0 rgba(255, 220, 165, 0.18), 0 1px 0 rgba(0, 0, 0, 0.4);
 }
 .ro-menu-btn.active {
-  background: linear-gradient(180deg, #f6d365 0%, #d99b26 100%);
-  border-color: #fde047;
-  color: #2a1600;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  background: linear-gradient(180deg, #f5cd70 0%, #cf8f2b 100%);
+  border-color: #fde68a;
+  color: #2c1604;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 1px 0 rgba(0, 0, 0, 0.4);
 }
 
-/* คุมโทนสีให้ทุกพาเนลเป็นธีมอัศวินพิกเซลเดียวกัน */
-.ro-skin .text-slate-100 { color: #f1f5f9; }
-.ro-skin .text-slate-200 { color: #e2e8f0; }
-.ro-skin .text-white { color: #ffffff; }
-.ro-skin .text-slate-300 { color: #cbd5e1; }
-.ro-skin .text-slate-400 { color: #94a3b8; }
-.ro-skin .text-slate-500 { color: #64748b; }
+/* คุมโทนสีให้ทุกพาเนลเป็นธีมไม้และกระดาษเก่า (Warm Fantasy) */
+.ro-skin .text-slate-100 { color: #f7ebd8; }
+.ro-skin .text-slate-200 { color: #ead8bd; }
+.ro-skin .text-white { color: #fff8eb; }
+.ro-skin .text-slate-300 { color: #d8c2a3; }
+.ro-skin .text-slate-400 { color: #ab9070; }
+.ro-skin .text-slate-500 { color: #7e6448; }
 .ro-skin .text-amber-200 { color: #fde68a; }
 .ro-skin .text-amber-300 { color: #fcd34d; }
 .ro-skin .text-sky-300 { color: #7dd3fc; }
@@ -74,17 +80,17 @@ canvas { image-rendering: pixelated; display: block; }
 .ro-skin .text-red-400 { color: #f87171; }
 
 .ro-skin .bg-blue-950\/30, .ro-skin .bg-blue-950\/40, .ro-skin .bg-blue-950\/50, .ro-skin .bg-blue-950\/60 {
-  background: rgba(11, 18, 34, 0.78);
-  border-color: #354a78;
+  background: rgba(20, 12, 7, 0.82);
+  border-color: #633e22;
 }
 .ro-skin .bg-blue-900\/50, .ro-skin .bg-blue-900\/60 { background: transparent; }
-.ro-skin .bg-blue-900\/80 { background: linear-gradient(180deg, #1d2e52 0%, #121d36 100%); }
-.ro-skin .bg-slate-950\/60 { background: #0a101f; }
+.ro-skin .bg-blue-900\/80 { background: linear-gradient(180deg, #3b2414 0%, #24150b 100%); }
+.ro-skin .bg-slate-950\/60 { background: #140c07; }
 .ro-skin .border-slate-600, .ro-skin .border-slate-600\/70, .ro-skin .border-slate-700, .ro-skin .border-slate-700\/80 {
-  border-color: #354a78;
+  border-color: #633e22;
 }
 .ro-skin .border-amber-400\/40, .ro-skin .border-amber-400\/60, .ro-skin .border-amber-400\/70, .ro-skin .border-amber-400\/80 {
-  border-color: #b48a3e;
+  border-color: #c69142;
 }
 
 .ro-skin .bg-emerald-600, .ro-skin .bg-red-700, .ro-skin .bg-red-600,

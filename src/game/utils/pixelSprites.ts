@@ -31,29 +31,223 @@ export function canvasTexture(
   tex.refresh();
 }
 
-const HERO = [
-  '.....kkkkkk.....',
-  '....khhhhhhk....',
-  '...khhHHHHhhk...',
-  '..khhhhhhhhhhk..',
-  '..khhsssssshhk..',
-  '..khsesssseshk..',
-  '...kssssssssk...',
-  '....kksssskk....',
-  '...kbbbbbbbbk...',
-  '...kbbbbbbbbk.g.',
-  '..kbbbyyyybbbk.g',
-  '.sskbbBBBBbbkg..',
-  '.sskbbbbbbbbkg..',
-  '..kkBbbbbbbBkg..',
-  '...kkBBBBBBkk...',
-  '....kbbkkbbk....',
-  '....knnk.knnk...',
-  '....kkkk.kkkk...',
+const HERO_SHEET_FRAMES: string[][] = [
+  // 0: idle 1 (พร้อมสู้)
+  [
+    '.......kkkkkk...........',
+    '......khhhhhhk..........',
+    '.....khhHHHHhhk.........',
+    '....khhhhhhhhhhk........',
+    '....khhsssssshhk........',
+    '....khsesssseshk........',
+    '.....kssssssssk.........',
+    '....rkksssssskk.........',
+    '...rrkbbbbbbbbk.........',
+    '..rrrkbbbbbbbbk...g.....',
+    '..rrkbbbyyyybbbk..g.....',
+    '..r.kssbbBBBbbkssgg.....',
+    '....kssbbbbbbbbkgg......',
+    '.....kkBbbbbbbBkk.......',
+    '......kkBBBBBBkk........',
+    '......kbbk..kbbk........',
+    '......knnk..knnk........',
+    '......kkkk..kkkk........',
+  ],
+  // 1: idle 2 (หายใจ/ผ้าคลุมปลิว)
+  [
+    '........................',
+    '.......kkkkkk...........',
+    '......khhhhhhk..........',
+    '.....khhHHHHhhk.........',
+    '....khhhhhhhhhhk........',
+    '....khhsssssshhk........',
+    '....khsesssseshk........',
+    '.....kssssssssk.........',
+    '...rrkksssssskk.........',
+    '..rrrkbbbbbbbbk....g....',
+    '..rrkbbbyyyybbbk...g....',
+    '..r.kssbbBBBbbkss.gg....',
+    '....kssbbbbbbbbkggg.....',
+    '.....kkBbbbbbbBkk.......',
+    '......kkBBBBBBkk........',
+    '......kbbk..kbbk........',
+    '......knnk..knnk........',
+    '......kkkk..kkkk........',
+  ],
+  // 2: walk 1 (ก้าวขาซ้าย)
+  [
+    '.......kkkkkk...........',
+    '......khhhhhhk..........',
+    '.....khhHHHHhhk.........',
+    '....khhhhhhhhhhk........',
+    '....khhsssssshhk........',
+    '....khsesssseshk........',
+    '.....kssssssssk.........',
+    '..rrrkksssssskk.........',
+    '.rrrrkbbbbbbbbk.........',
+    '.rr.kbbbyyyybbbk..g.....',
+    '....kssbbBBBbbkss.g.....',
+    '....kssbbbbbbbbkggg.....',
+    '.....kkBbbbbbbBkk.......',
+    '......kkBBBBBBkk........',
+    '.....kbbk....kbbk.......',
+    '....knnk......knnk......',
+    '....kkkk......kkkk......',
+    '........................',
+  ],
+  // 3: walk 2 (ผ่านกลาง)
+  [
+    '........................',
+    '.......kkkkkk...........',
+    '......khhhhhhk..........',
+    '.....khhHHHHhhk.........',
+    '....khhhhhhhhhhk........',
+    '....khhsssssshhk........',
+    '....khsesssseshk........',
+    '.....kssssssssk.........',
+    '...rrkksssssskk.........',
+    '..rrrkbbbbbbbbk...g.....',
+    '..rrkbbbyyyybbbk..g.....',
+    '....kssbbBBBbbkssgg.....',
+    '....kssbbbbbbbbkgg......',
+    '.....kkBbbbbbbBkk.......',
+    '......kkBBBBBBkk........',
+    '......kbbkkbbk..........',
+    '......knnkknnk..........',
+    '......kkkkkkkk..........',
+  ],
+  // 4: walk 3 (ก้าวขาขวา)
+  [
+    '.......kkkkkk...........',
+    '......khhhhhhk..........',
+    '.....khhHHHHhhk.........',
+    '....khhhhhhhhhhk........',
+    '....khhsssssshhk........',
+    '....khsesssseshk........',
+    '.....kssssssssk.........',
+    '..rrrkksssssskk.........',
+    '.rrrrkbbbbbbbbk.........',
+    '.rr.kbbbyyyybbbk...g....',
+    '....kssbbBBBbbkss..g....',
+    '....kssbbbbbbbbk..gg....',
+    '.....kkBbbbbbbBkk.......',
+    '......kkBBBBBBkk........',
+    '......kbbk..kbbk........',
+    '.....knnk....knnk.......',
+    '.....kkkk....kkkk.......',
+    '........................',
+  ],
+  // 5: walk 4 (ผ่านกลาง)
+  [
+    '........................',
+    '.......kkkkkk...........',
+    '......khhhhhhk..........',
+    '.....khhHHHHhhk.........',
+    '....khhhhhhhhhhk........',
+    '....khhsssssshhk........',
+    '....khsesssseshk........',
+    '.....kssssssssk.........',
+    '...rrkksssssskk.........',
+    '..rrrkbbbbbbbbk...g.....',
+    '..rrkbbbyyyybbbk..g.....',
+    '....kssbbBBBbbkssgg.....',
+    '....kssbbbbbbbbkgg......',
+    '.....kkBbbbbbbBkk.......',
+    '......kkBBBBBBkk........',
+    '......kbbkkbbk..........',
+    '......knnkknnk..........',
+    '......kkkkkkkk..........',
+  ],
+  // 6: attack 1 (ง้างดาบ)
+  [
+    '......g.................',
+    '.....ggkkkkkk...........',
+    '.....gkhhhhhhk..........',
+    '....kgkhhHHHHhhk........',
+    '....ksshhhhhhhhk........',
+    '....khhsssssshhk........',
+    '....khsesssseshk........',
+    '.....kssssssssk.........',
+    '..rrrkksssssskk.........',
+    '.rrrkbbbbbbbbbk.........',
+    '.rr.kbbbyyyybbbk........',
+    '....kssbbBBBbbkk........',
+    '.....kkBbbbbbbBkk.......',
+    '......kkBBBBBBkk........',
+    '.....kbbk....kbbk.......',
+    '....knnk......knnk......',
+    '....kkkk......kkkk......',
+    '........................',
+  ],
+  // 7: attack 2 (ฟันกวาด + เอฟเฟกต์แสงดาบ)
+  [
+    '..............wwww......',
+    '.......kkkkkk....www....',
+    '......khhhhhhk.....ww...',
+    '.....khhHHHHhhk.....ww..',
+    '....khhhhhhhhhhk.....w..',
+    '....khhsssssshhk....gw..',
+    '....khsesssseshk...ggw..',
+    '.....kssssssssk...gggw..',
+    '..rrrkksssssskk..gggg...',
+    '.rrrkbbbbbbbbbkssgg.....',
+    '.rr.kbbbyyyybbbkww......',
+    '....kssbbBBBbbk.........',
+    '.....kkBbbbbbbBkk.......',
+    '......kkBBBBBBkk........',
+    '.....kbbk....kbbk.......',
+    '....knnk......knnk......',
+    '....kkkk......kkkk......',
+    '........................',
+  ],
+  // 8: attack 3 (ตามจังหวะ)
+  [
+    '........................',
+    '.......kkkkkk...........',
+    '......khhhhhhk..........',
+    '.....khhHHHHhhk.........',
+    '....khhhhhhhhhhk........',
+    '....khhsssssshhk........',
+    '....khsesssseshk........',
+    '.....kssssssssk.........',
+    '..rrrkksssssskk.........',
+    '.rrrkbbbbbbbbbk.........',
+    '.rr.kbbbyyyybbbk........',
+    '....kssbbBBBbbkss.......',
+    '.....kkBbbbbbbBkkggggg..',
+    '......kkBBBBBBkk....w...',
+    '.....kbbk....kbbk.......',
+    '....knnk......knnk......',
+    '....kkkk......kkkk......',
+    '........................',
+  ],
+  // 9: hurt (โดนตี)
+  [
+    '........................',
+    '.....kkkkkk.............',
+    '....khhhhhhk............',
+    '...khhHHHHhhk...........',
+    '..khhhhhhhhhhk..........',
+    '..khhsssssshhk..........',
+    '..khsesssseshk..........',
+    '...kssssssssk...........',
+    '.rrkksssssskk...........',
+    'rrrkbbbbbbbbk...........',
+    'rrkbbbyyyybbbk..g.......',
+    '..kssbbBBBbbkss.g.......',
+    '...kkBbbbbbbBkkgg.......',
+    '....kkBBBBBBkk..........',
+    '...kbbk....kbbk.........',
+    '..knnk......knnk........',
+    '..kkkk......kkkk........',
+    '........................',
+  ],
 ];
+
 const HERO_PAL: Palette = {
   k: '#222034', h: '#8a4b2a', H: '#b86f3a', s: '#f6d0a8', e: '#222034',
   b: '#3b6fd4', B: '#284a96', y: '#f2c94c', g: '#dfe6ea', n: '#5b3a1e',
+  r: '#c0392b', w: '#fef08a',
 };
 
 const SLIME = [
@@ -145,7 +339,25 @@ const GOLEM = [
 const GOLEM_PAL: Palette = { k: '#20242c', s: '#7f8a99', S: '#a6b1bf', D: '#56606e', c: '#5cf2ff' };
 
 export function buildSpriteTextures(scene: Phaser.Scene): void {
-  spriteTexture(scene, 'hero', HERO, HERO_PAL);
+  if (!scene.textures.exists('hero')) {
+    const fw = 24;
+    const fh = 18;
+    const tex = scene.textures.createCanvas('hero', fw * HERO_SHEET_FRAMES.length, fh)!;
+    const ctx = tex.getContext();
+    HERO_SHEET_FRAMES.forEach((rows, idx) => {
+      const ox = idx * fw;
+      rows.forEach((row, y) => {
+        for (let x = 0; x < row.length; x++) {
+          const c = HERO_PAL[row[x]];
+          if (!c) continue;
+          ctx.fillStyle = c;
+          ctx.fillRect(ox + x, y, 1, 1);
+        }
+      });
+      tex.add(idx, 0, ox, 0, fw, fh);
+    });
+    tex.refresh();
+  }
   spriteTexture(scene, 'mon_S', SLIME, SLIME_PAL);
   spriteTexture(scene, 'mon_H', HOPPER, HOPPER_PAL);
   spriteTexture(scene, 'mon_W', WOLF, WOLF_PAL);

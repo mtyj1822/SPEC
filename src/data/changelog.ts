@@ -6,9 +6,23 @@ export interface ReleaseNote {
   checkItems: string[];
 }
 
-export const APP_VERSION = '0.1.8';
+export const APP_VERSION = '0.1.9';
 
 export const RELEASE_NOTES: ReleaseNote[] = [
+  {
+    version: '0.1.9',
+    date: '2026-12-20',
+    title: 'อัปเกรด Sprite Sheet ตัวละครพิกเซล + ธีมกรอบหน้าต่างไม้และกระดาษเก่า (Warm Fantasy)',
+    changes: [
+      'เพิ่ม Sprite Sheet ตัวละครหลัก 24×18 (10 เฟรม) พร้อมแอนิเมชัน Idle, Walk, Attack (พร้อมแสงดาบ) และ Hurt ใน BattleScene',
+      'ปรับธีมกรอบ UI และหน้าต่างเกมทั้งหมดเป็นสไตล์ Warm Fantasy ไม้แกะสลักขอบทองและกระดาษเก่า (ro-window, ro-title, ro-inset, ro-menu-btn)',
+    ],
+    checkItems: [
+      'สังเกตตัวละครหลักในฉากต่อสู้ ต้องมีท่าเดิน (Walk), ท่ายืนหายใจ (Idle), ท่าฟันดาบมีแสง (Attack) และท่าโดนตี (Hurt)',
+      'ตรวจสอบกรอบหน้าต่าง ปุ่ม และแถบเมนูทั้งหมดว่าเป็นโทนไม้-ทอง-กระดาษเก่า และตัวหนังสืออ่านชัดเจน',
+      'เช็กป้ายเวอร์ชันในหน้า System → About ว่าเป็น v0.1.9',
+    ],
+  },
   {
     version: '0.1.8',
     date: '2026-12-20',

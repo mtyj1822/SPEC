@@ -41,7 +41,7 @@ export function AuthGate() {
   };
 
   return (
-    <div className="mx-auto flex h-[100dvh] w-full max-w-[480px] flex-col items-center justify-center bg-[#080d1a] p-4 select-none">
+    <div className="mx-auto flex h-[100dvh] w-full max-w-[480px] flex-col items-center justify-center bg-[#120b06] p-4 select-none">
       <div className="ro-window ro-skin w-full max-w-[360px] overflow-hidden shadow-2xl">
         <div className="ro-title flex items-center justify-between py-2 text-xs">
           <span>⚔️ MIDGARD FLOOR — ONLINE</span>

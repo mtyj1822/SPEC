@@ -77,7 +77,7 @@ export default function App() {
   }
 
   return (
-    <div className="mx-auto flex h-[100dvh] w-full max-w-[480px] flex-col bg-[#0b1222] select-none shadow-[0_0_0_2px_#b48a3e]">
+    <div className="mx-auto flex h-[100dvh] w-full max-w-[480px] flex-col bg-[#160e08] select-none shadow-[0_0_0_3px_#8c5828]">
       <HeroHeader />
       <div className="relative min-h-0 flex-1 overflow-hidden">
         <GameCanvas />

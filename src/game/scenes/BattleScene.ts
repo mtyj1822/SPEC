@@ -28,9 +28,10 @@ export class BattleScene extends Phaser.Scene {
   private blades!: Phaser.GameObjects.Image;
   private obelisk!: Phaser.GameObjects.Image;
   private currentBiome: BiomeId = 'grass';
-  private hero!: Phaser.GameObjects.Image;
+  private hero!: Phaser.GameObjects.Sprite;
   private heroX = 0;
   private heroLunge = 0;
+  private heroAnimLock = 0;
   private groundTop = 0;
   private feetY = 0;
   private scroll = 0;
@@ -53,7 +54,34 @@ export class BattleScene extends Phaser.Scene {
     this.obelisk = this.add.image(0, 0, 'obelisk').setOrigin(0.5, 1).setScale(S).setVisible(false);
     this.dirt = this.add.rectangle(0, 0, 10, 10, 0x9b6b3f).setOrigin(0, 0);
     this.ground = this.add.tileSprite(0, 0, 10, 10, 'ground').setOrigin(0, 0);
-    this.hero = this.add.image(0, 0, 'hero').setOrigin(0.5, 1).setScale(S).setDepth(11);
+    if (!this.anims.exists('hero_idle')) {
+      this.anims.create({
+        key: 'hero_idle',
+        frames: this.anims.generateFrameNumbers('hero', { frames: [0, 1] }),
+        frameRate: 3,
+        repeat: -1,
+      });
+      this.anims.create({
+        key: 'hero_walk',
+        frames: this.anims.generateFrameNumbers('hero', { frames: [2, 3, 4, 5] }),
+        frameRate: 8,
+        repeat: -1,
+      });
+      this.anims.create({
+        key: 'hero_attack',
+        frames: this.anims.generateFrameNumbers('hero', { frames: [6, 7, 8] }),
+        frameRate: 12,
+        repeat: 0,
+      });
+      this.anims.create({
+        key: 'hero_hurt',
+        frames: [{ key: 'hero', frame: 9 }],
+        frameRate: 6,
+        repeat: 0,
+      });
+    }
+    this.hero = this.add.sprite(0, 0, 'hero', 0).setOrigin(0.5, 1).setScale(S).setDepth(11);
+    this.hero.play('hero_idle');
     this.scale.on('resize', this.layout, this);
     this.layout();
     this.applyMapTheme(parseFloor(useGame.getState().progress.currentFloor).chapter);
@@ -133,10 +161,21 @@ export class BattleScene extends Phaser.Scene {
     this.obelisk.setPosition(mx, this.groundTop + 6);
 
     // ฮีโร่
-    const bob = moving ? Math.abs(Math.sin(this.clock * 12)) * -5 : Math.sin(this.clock * 3) * -1.5;
+    const bob = moving ? Math.abs(Math.sin(this.clock * 12)) * -2 : 0;
     this.heroLunge *= Math.pow(0.001, dt);
+    this.heroAnimLock = Math.max(0, this.heroAnimLock - dt);
     this.hero.setPosition(this.heroX + this.heroLunge, this.feetY + bob);
-    if (b.phase === 'dead') this.hero.setAngle(80).setAlpha(0.7); else this.hero.setAngle(0).setAlpha(1);
+    if (b.phase === 'dead') {
+      this.hero.stop();
+      this.hero.setFrame(9);
+      this.hero.setAngle(80).setAlpha(0.7);
+    } else {
+      this.hero.setAngle(0).setAlpha(1);
+      if (this.heroAnimLock <= 0) {
+        const want = moving ? 'hero_walk' : 'hero_idle';
+        if (this.hero.anims.currentAnim?.key !== want) this.hero.play(want);
+      }
+    }
 
     this.syncEnemies(b.enemies, dt);
     const evs = b.events.splice(0);
@@ -246,11 +285,19 @@ export class BattleScene extends Phaser.Scene {
           if (v) { this.flash(v.img); v.offX = 10; }
           if (e.src === 'slash') {
             this.heroLunge = 26;
+            this.heroAnimLock = 0.28;
+            this.hero.play('hero_attack');
           } else if (e.src === 'arrow') {
+            this.heroAnimLock = 0.22;
+            this.hero.play('hero_attack');
             this.shoot(p.x, p.y, 'arrow');
           } else if (e.src === 'magic') {
+            this.heroAnimLock = 0.22;
+            this.hero.play('hero_attack');
             this.shoot(p.x, p.y, 'magic_orb');
           } else if (e.src === 'basic') {
+            this.heroAnimLock = 0.24;
+            this.hero.play('hero_attack');
             if (e.attackType === 'ranged') this.shoot(p.x, p.y, 'arrow');
             else if (e.attackType === 'magic') this.shoot(p.x, p.y, 'magic_orb');
             else this.heroLunge = 14;
@@ -268,7 +315,14 @@ export class BattleScene extends Phaser.Scene {
             v.lunge = -16;
           }
           if (e.miss) this.float(heroPos.x, heroPos.y - 10, 'MISS', '#b8b8b8', 15);
-          else { this.flash(this.hero, 0xff7777); this.float(heroPos.x, heroPos.y - 10, String(e.amount), '#ff6b6b', 18); }
+          else {
+            this.flash(this.hero, 0xff7777);
+            if (this.heroAnimLock <= 0) {
+              this.heroAnimLock = 0.16;
+              this.hero.play('hero_hurt');
+            }
+            this.float(heroPos.x, heroPos.y - 10, String(e.amount), '#ff6b6b', 18);
+          }
         }
         break;
       }
