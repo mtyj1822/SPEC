@@ -1,0 +1,146 @@
+import { useState } from 'react';
+import { BALANCE } from '../data/balance';
+import { applyCustomData, exportCustomData, resetCustomData, saveCustomData, type CustomGameData } from '../data/dataRegistry';
+
+const EDITABLE_BALANCE_KEYS: Array<{ key: keyof typeof BALANCE; label: string; step?: number }> = [
+  { key: 'potionDropRate', label: 'เรทดรอป Red Potion รวม (0-1)', step: 0.01 },
+  { key: 'bluePotionDropRate', label: 'เรทดรอป Blue Potion รวม (0-1)', step: 0.01 },
+  { key: 'expBase', label: 'ฐาน EXP เลเวล (expBase)', step: 1 },
+  { key: 'expPower', label: 'ความชัน EXP เลเวล (expPower)', step: 0.05 },
+  { key: 'jobExpRatio', label: 'สัดส่วน Job EXP ต่อ EXP (0-1)', step: 0.05 },
+  { key: 'bossHpMult', label: 'ตัวคูณ HP บอส', step: 0.1 },
+  { key: 'bossAtkMult', label: 'ตัวคูณ ATK บอส', step: 0.05 },
+  { key: 'bossExpMult', label: 'ตัวคูณ EXP บอส', step: 0.5 },
+  { key: 'bossZenyMult', label: 'ตัวคูณ Zold บอส', step: 0.5 },
+  { key: 'floorQuotaBase', label: 'โควตาฆ่าชั้น 1-1', step: 5 },
+  { key: 'floorQuotaStep', label: 'เพิ่มโควตาต่อชั้น', step: 5 },
+  { key: 'maxBagSlots', label: 'จำนวนช่องกระเป๋าสูงสุด', step: 1 },
+  { key: 'offlineRate', label: 'อัตราฟาร์มออฟไลน์ (1.0 = 100%)', step: 0.1 },
+  { key: 'offlineFreeCapSeconds', label: 'เพดานออฟไลน์ฟรี (วินาที)', step: 60 },
+  { key: 'offlinePassCapSeconds', label: 'เพดานออฟไลน์ Pass (วินาที)', step: 60 },
+  { key: 'autosaveInterval', label: 'ระยะเวลา Autosave (วินาที)', step: 5 },
+];
+
+export function ConfigTab({ onNotify }: { onNotify: (msg: string) => void }) {
+  const [bal, setBal] = useState(() => ({ ...BALANCE }));
+  const [jsonText, setJsonText] = useState('');
+
+  const handleExportAll = () => {
+    const payload = {
+      customData: exportCustomData(),
+      balanceOverrides: bal,
+    };
+    setJsonText(JSON.stringify(payload, null, 2));
+    onNotify('สร้าง JSON Config แล้ว สามารถคัดลอกหรือดาวน์โหลดได้');
+  };
+
+  const handleDownloadJson = () => {
+    const payload = { customData: exportCustomData(), balanceOverrides: bal };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `midgard-config-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    onNotify('ดาวน์โหลดไฟล์ Config JSON แล้ว');
+  };
+
+  const handleImportJson = () => {
+    try {
+      const parsed = JSON.parse(jsonText) as { customData?: CustomGameData; balanceOverrides?: Partial<typeof BALANCE> } & CustomGameData;
+      const custom = parsed.customData ?? parsed;
+      applyCustomData(custom);
+      saveCustomData();
+      if (parsed.balanceOverrides) {
+        setBal((prev) => ({ ...prev, ...parsed.balanceOverrides }));
+      }
+      onNotify('นำเข้า Config JSON และบันทึกลงเบราว์เซอร์แล้ว');
+    } catch {
+      onNotify('JSON ไม่ถูกต้อง กรุณาตรวจสอบรูปแบบอีกครั้ง');
+    }
+  };
+
+  const handleCopyBalanceTs = async () => {
+    const snippet = JSON.stringify(bal, null, 2);
+    try {
+      await navigator.clipboard.writeText(snippet);
+      onNotify('คัดลอกค่า BALANCE JSON ลงคลิปบอร์ดแล้ว (นำไปอัปเดตใน src/data/balance.ts ได้เลย)');
+    } catch {
+      setJsonText(snippet);
+      onNotify('แสดงค่า BALANCE ในช่องด้านล่างแล้ว');
+    }
+  };
+
+  const handleResetAll = () => {
+    resetCustomData();
+    setBal({ ...BALANCE });
+    setJsonText('');
+    onNotify('รีเซ็ต Custom Data ทั้งหมดกลับเป็นค่าเริ่มต้นของเกมแล้ว');
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="rounded-lg border border-slate-800 bg-slate-900 p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+          <div>
+            <h2 className="text-sm font-bold text-amber-300">⚙️ ตั้งค่าสมดุลรวม (Global BALANCE Config)</h2>
+            <p className="text-[11px] text-slate-400">
+              ค่าในส่วน Map / Monster / Item จะถูกบันทึกลงเบราว์เซอร์และมีผลกับเกมทันที ส่วนค่า BALANCE สามารถ Export/คัดลอกเพื่อนำไปใส่ใน{' '}
+              <code className="text-sky-300">src/data/balance.ts</code> ได้โดยไม่ต้องแก้โค้ดระบบเกม
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void handleCopyBalanceTs()}
+            className="rounded bg-sky-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-sky-500"
+          >
+            📋 คัดลอกค่า BALANCE
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
+          {EDITABLE_BALANCE_KEYS.map(({ key, label, step }) => (
+            <label key={String(key)} className="space-y-1">
+              <span className="text-[11px] text-slate-300">{label}</span>
+              <input
+                type="number"
+                step={step ?? 1}
+                value={Number(bal[key])}
+                onChange={(e) => setBal((prev) => ({ ...prev, [key]: Number(e.target.value) }))}
+                className="w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-slate-100"
+              />
+            </label>
+          ))}
+        </div>
+      </div>
+
+      <div className="rounded-lg border border-slate-800 bg-slate-900 p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-bold text-emerald-300">📦 Import / Export ข้อมูลทั้งหมด</h2>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={handleExportAll} className="rounded bg-slate-800 px-3 py-1.5 text-xs font-semibold hover:bg-slate-700">
+              แสดง JSON ทั้งหมด
+            </button>
+            <button type="button" onClick={handleDownloadJson} className="rounded bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-500">
+              ⬇️ ดาวน์โหลด JSON
+            </button>
+            <button type="button" onClick={handleImportJson} className="rounded bg-amber-500 px-3 py-1.5 text-xs font-bold text-black hover:bg-amber-400">
+              ⬆️ นำเข้า JSON
+            </button>
+            <button type="button" onClick={handleResetAll} className="rounded border border-red-800 bg-red-950/60 px-3 py-1.5 text-xs font-bold text-red-300 hover:bg-red-900/60">
+              🔄 รีเซ็ต Custom Data ทั้งหมด
+            </button>
+          </div>
+        </div>
+        <textarea
+          value={jsonText}
+          onChange={(e) => setJsonText(e.target.value)}
+          rows={10}
+          placeholder="กด 'แสดง JSON ทั้งหมด' เพื่อดูหรือวาง JSON Config ที่ต้องการนำเข้า..."
+          className="w-full rounded border border-slate-700 bg-slate-950 p-3 font-mono text-xs text-slate-200"
+        />
+      </div>
+    </div>
+  );
+}

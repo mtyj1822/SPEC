@@ -6,9 +6,24 @@ export interface ReleaseNote {
   checkItems: string[];
 }
 
-export const APP_VERSION = '0.1.4';
+export const APP_VERSION = '0.1.5';
 
 export const RELEASE_NOTES: ReleaseNote[] = [
+  {
+    version: '0.1.5',
+    date: '2026-12-20',
+    title: 'เพิ่มเว็บจัดการข้อมูลเกมแยกต่างหาก (admin.html)',
+    changes: [
+      'เพิ่มหน้าเว็บ Admin (admin.html) แยกจากตัวเกม สำหรับจัดการข้อมูล Map, Monster, Drop Rate, EXP, Item และ Global Config (BALANCE)',
+      'รองรับการเพิ่ม/ลบมอนสเตอร์ในแต่ละ Map (1–100), ปรับสถานะ/เรทดรอป/EXP/Zold และ Custom Drops ของมอนสเตอร์และบอส',
+      'รองรับการเพิ่ม/แก้ไข/ลบอุปกรณ์ และ Export/Import ข้อมูล Config เป็น JSON โดยไม่แตะโค้ดระบบเกม',
+    ],
+    checkItems: [
+      'เปิด /admin.html เพื่อใช้งานเว็บจัดการข้อมูล Map, Monster, Item และ Config',
+      'ลองปรับข้อมูลแล้วกดบันทึก หรือ Export JSON Config เพื่อนำไปใช้งาน',
+      'เช็กป้ายเวอร์ชันในหน้า System → About ว่าเป็น v0.1.5',
+    ],
+  },
   {
     version: '0.1.4',
     date: '2026-12-20',
