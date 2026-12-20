@@ -128,6 +128,49 @@ function getOfflineCap(s: Settings): number {
   return s.monthlyPass ? BALANCE.offlinePassCapSeconds : BALANCE.offlineFreeCapSeconds;
 }
 
+function computeOfflineStateFromSave(
+  d: SaveData,
+  hero: Hero,
+  settings: Settings,
+): { offlineSession: OfflineSession | null; pendingOfflineReward: OfflineReward | null } {
+  const now = Date.now();
+  const cap = getOfflineCap(settings);
+  if (d.offlineSession && d.offlineSession.floor >= 1 && d.floorRecords[d.offlineSession.floor]) {
+    const elapsed = (now - d.offlineSession.startedAt) / 1000;
+    const calc = calculateOfflineRewards({
+      floor: d.offlineSession.floor,
+      elapsedSeconds: elapsed,
+      capSeconds: cap,
+      record: d.floorRecords[d.offlineSession.floor],
+      heroLevel: hero.level,
+      heroExp: hero.exp,
+      heroJobLevel: hero.jobLevel,
+      heroJobExp: hero.jobExp,
+      bagFreeSlots: getFreeBagSlots(hero),
+    });
+    if (calc) return { offlineSession: null, pendingOfflineReward: calc };
+    return { offlineSession: d.offlineSession, pendingOfflineReward: null };
+  }
+  if (d.highestClearedFloor >= 1 && d.floorRecords[d.highestClearedFloor] && typeof d.lastSeenAt === 'number') {
+    const elapsed = (now - d.lastSeenAt) / 1000;
+    if (elapsed >= BALANCE.offlineHideThresholdSeconds) {
+      const calc = calculateOfflineRewards({
+        floor: d.highestClearedFloor,
+        elapsedSeconds: elapsed,
+        capSeconds: cap,
+        record: d.floorRecords[d.highestClearedFloor],
+        heroLevel: hero.level,
+        heroExp: hero.exp,
+        heroJobLevel: hero.jobLevel,
+        heroJobExp: hero.jobExp,
+        bagFreeSlots: getFreeBagSlots(hero),
+      });
+      return { offlineSession: null, pendingOfflineReward: calc };
+    }
+  }
+  return { offlineSession: null, pendingOfflineReward: null };
+}
+
 function initial(): {
   world: World;
   blocked: GameState['saveBlocked'];
@@ -175,39 +218,9 @@ function initial(): {
     hero.hp = Math.min(Math.max(1, hero.hp), dr.maxHp);
     hero.mp = Math.min(Math.max(0, hero.mp), dr.maxMp);
 
-    const now = Date.now();
-    const cap = getOfflineCap(settings);
-    if (d.offlineSession && d.offlineSession.floor >= 1 && d.floorRecords[d.offlineSession.floor]) {
-      const elapsed = (now - d.offlineSession.startedAt) / 1000;
-      const calc = calculateOfflineRewards({
-        floor: d.offlineSession.floor,
-        elapsedSeconds: elapsed,
-        capSeconds: cap,
-        record: d.floorRecords[d.offlineSession.floor],
-        heroLevel: hero.level,
-        heroExp: hero.exp,
-        heroJobLevel: hero.jobLevel,
-        heroJobExp: hero.jobExp,
-        bagFreeSlots: getFreeBagSlots(hero),
-      });
-      if (calc) pendingOfflineReward = calc;
-      else offlineSession = d.offlineSession;
-    } else if (d.highestClearedFloor >= 1 && d.floorRecords[d.highestClearedFloor] && typeof d.lastSeenAt === 'number') {
-      const elapsed = (now - d.lastSeenAt) / 1000;
-      if (elapsed >= BALANCE.offlineHideThresholdSeconds) {
-        pendingOfflineReward = calculateOfflineRewards({
-          floor: d.highestClearedFloor,
-          elapsedSeconds: elapsed,
-          capSeconds: cap,
-          record: d.floorRecords[d.highestClearedFloor],
-          heroLevel: hero.level,
-          heroExp: hero.exp,
-          heroJobLevel: hero.jobLevel,
-          heroJobExp: hero.jobExp,
-          bagFreeSlots: getFreeBagSlots(hero),
-        });
-      }
-    }
+    const off = computeOfflineStateFromSave(d, hero, settings);
+    offlineSession = off.offlineSession;
+    pendingOfflineReward = off.pendingOfflineReward;
   } else if (loaded.status === 'error') {
     blocked = { reason: loaded.reason, raw: loaded.raw };
   }
@@ -273,12 +286,13 @@ export const useGame = create<GameState>((set, get) => {
     w.progress.monsterKills = { ...createMonsterKills(), ...(d.monsterKills ?? {}) };
     startFloor(w, (d.floorKills ?? 0) > 0);
     w.battle.floorKills = d.floorKills ?? 0;
+    const off = computeOfflineStateFromSave(d, w.hero, w.settings);
     set({
       hero: { ...w.hero },
       settings: { ...w.settings },
       progress: { ...w.progress },
-      offlineSession: d.offlineSession ?? null,
-      pendingOfflineReward: null,
+      offlineSession: off.offlineSession,
+      pendingOfflineReward: off.pendingOfflineReward,
       view: buildView(w),
     });
   };
