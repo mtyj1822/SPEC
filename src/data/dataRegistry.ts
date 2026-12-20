@@ -1,6 +1,8 @@
+import { BALANCE } from './balance';
 import { EQUIPMENT, type EquipmentDef } from './equipment';
-import { CUSTOM_MAP_POOLS } from './floors';
-import { ALL_MONSTER_KINDS, BOSS_NAMES, BOSSES, MONSTER_HABITAT, MONSTERS, type MonsterBase, type MonsterKind } from './monsters';
+import { CUSTOM_FLOOR_BOSSES, CUSTOM_FLOOR_POOLS, CUSTOM_MAP_POOLS } from './floors';
+import gameConfig from './gameConfig.json';
+import { ALL_MONSTER_KINDS, BOSS_NAMES, BOSSES, FLOOR_SCALE, MONSTER_HABITAT, MONSTERS, type MonsterBase, type MonsterKind } from './monsters';
 
 export const CUSTOM_DATA_KEY = 'midgard-floor-custom-data';
 
@@ -8,10 +10,16 @@ export interface CustomGameData {
   monsters?: Partial<Record<MonsterKind, Partial<MonsterBase> & { bossName?: string; habitat?: string }>>;
   bosses?: Partial<Record<MonsterKind, Partial<MonsterBase>>>;
   equipment?: Record<string, EquipmentDef>;
+  deletedEquipmentIds?: string[];
   mapPools?: Record<number, MonsterKind[]>;
+  floorPools?: Record<number, MonsterKind[]>;
+  floorBosses?: Record<number, MonsterKind>;
+  floorScale?: Partial<typeof FLOOR_SCALE>;
 }
 
 // เก็บค่าตั้งต้นไว้สำหรับ Reset
+const DEFAULT_BALANCE = structuredClone(BALANCE);
+const DEFAULT_FLOOR_SCALE = structuredClone(FLOOR_SCALE);
 const DEFAULT_MONSTERS: Record<MonsterKind, MonsterBase> = structuredClone(MONSTERS);
 const DEFAULT_BOSSES: Record<MonsterKind, MonsterBase> = structuredClone(BOSSES);
 const DEFAULT_BOSS_NAMES: Record<MonsterKind, string> = { ...BOSS_NAMES };
@@ -47,6 +55,11 @@ export function applyCustomData(data: CustomGameData): void {
       }
     }
   }
+  if (Array.isArray(data.deletedEquipmentIds)) {
+    for (const id of data.deletedEquipmentIds) {
+      delete EQUIPMENT[id];
+    }
+  }
   if (data.mapPools) {
     for (const [chStr, pool] of Object.entries(data.mapPools)) {
       const ch = Number(chStr);
@@ -54,6 +67,25 @@ export function applyCustomData(data: CustomGameData): void {
         CUSTOM_MAP_POOLS[ch] = [...pool];
       }
     }
+  }
+  if (data.floorPools) {
+    for (const [flStr, pool] of Object.entries(data.floorPools)) {
+      const fl = Number(flStr);
+      if (Number.isInteger(fl) && fl >= 1 && Array.isArray(pool) && pool.length > 0) {
+        CUSTOM_FLOOR_POOLS[fl] = [...pool];
+      }
+    }
+  }
+  if (data.floorBosses) {
+    for (const [flStr, kind] of Object.entries(data.floorBosses)) {
+      const fl = Number(flStr);
+      if (Number.isInteger(fl) && fl >= 1 && typeof kind === 'string' && kind in BOSSES) {
+        CUSTOM_FLOOR_BOSSES[fl] = kind as MonsterKind;
+      }
+    }
+  }
+  if (data.floorScale && typeof data.floorScale === 'object') {
+    Object.assign(FLOOR_SCALE, data.floorScale);
   }
 }
 
@@ -69,8 +101,12 @@ export function exportCustomData(): CustomGameData {
     bosses[k] = { ...BOSSES[k] };
   }
   const equipment: Record<string, EquipmentDef> = structuredClone(EQUIPMENT);
+  const deletedEquipmentIds = Object.keys(DEFAULT_EQUIPMENT).filter((id) => !(id in EQUIPMENT));
   const mapPools: Record<number, MonsterKind[]> = structuredClone(CUSTOM_MAP_POOLS);
-  return { monsters, bosses, equipment, mapPools };
+  const floorPools: Record<number, MonsterKind[]> = structuredClone(CUSTOM_FLOOR_POOLS);
+  const floorBosses: Record<number, MonsterKind> = structuredClone(CUSTOM_FLOOR_BOSSES);
+  const floorScale = { ...FLOOR_SCALE };
+  return { monsters, bosses, equipment, deletedEquipmentIds, mapPools, floorPools, floorBosses, floorScale };
 }
 
 export function saveCustomData(): boolean {
@@ -110,10 +146,25 @@ export function resetCustomData(): void {
   for (const k of Object.keys(CUSTOM_MAP_POOLS)) {
     delete CUSTOM_MAP_POOLS[Number(k)];
   }
+  for (const k of Object.keys(CUSTOM_FLOOR_POOLS)) {
+    delete CUSTOM_FLOOR_POOLS[Number(k)];
+  }
+  for (const k of Object.keys(CUSTOM_FLOOR_BOSSES)) {
+    delete CUSTOM_FLOOR_BOSSES[Number(k)];
+  }
+  Object.assign(FLOOR_SCALE, structuredClone(DEFAULT_FLOOR_SCALE));
+  Object.assign(BALANCE, structuredClone(DEFAULT_BALANCE));
   try {
     localStorage.removeItem(CUSTOM_DATA_KEY);
   } catch { /* ignore */ }
 }
 
-// โหลดค่าที่ผู้ใช้ปรับแต่งไว้ทันทีเมื่อเปิดเกม
+// โหลดค่าจากไฟล์โปรเจกต์ (src/data/gameConfig.json) ก่อน แล้วจึงซ้อนทับด้วย localStorage (ถ้ามี)
+const fileCfg = gameConfig as { customData?: CustomGameData; balanceOverrides?: Partial<typeof BALANCE> };
+if (fileCfg?.balanceOverrides && typeof fileCfg.balanceOverrides === 'object') {
+  Object.assign(BALANCE, fileCfg.balanceOverrides);
+}
+if (fileCfg?.customData && typeof fileCfg.customData === 'object') {
+  applyCustomData(fileCfg.customData);
+}
 loadCustomData();

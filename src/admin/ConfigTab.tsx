@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { BALANCE } from '../data/balance';
-import { applyCustomData, exportCustomData, resetCustomData, saveCustomData, type CustomGameData } from '../data/dataRegistry';
+import { applyCustomData, exportCustomData, resetCustomData, type CustomGameData } from '../data/dataRegistry';
+import { FLOOR_SCALE } from '../data/monsters';
+import { saveProjectConfig } from './adminSave';
 
 const EDITABLE_BALANCE_KEYS: Array<{ key: keyof typeof BALANCE; label: string; step?: number }> = [
   { key: 'potionDropRate', label: 'เรทดรอป Red Potion รวม (0-1)', step: 0.01 },
@@ -23,6 +25,7 @@ const EDITABLE_BALANCE_KEYS: Array<{ key: keyof typeof BALANCE; label: string; s
 
 export function ConfigTab({ onNotify }: { onNotify: (msg: string) => void }) {
   const [bal, setBal] = useState(() => ({ ...BALANCE }));
+  const [fScale, setFScale] = useState(() => ({ ...FLOOR_SCALE }));
   const [jsonText, setJsonText] = useState('');
 
   const handleExportAll = () => {
@@ -46,37 +49,46 @@ export function ConfigTab({ onNotify }: { onNotify: (msg: string) => void }) {
     onNotify('ดาวน์โหลดไฟล์ Config JSON แล้ว');
   };
 
-  const handleImportJson = () => {
+  const handleSaveBalance = async () => {
+    Object.assign(FLOOR_SCALE, fScale);
+    const res = await saveProjectConfig(bal);
+    onNotify(
+      res.savedToDisk
+        ? 'บันทึกค่า BALANCE และ FLOOR_SCALE ลงไฟล์ src/data/gameConfig.json แล้ว'
+        : `บันทึกในเบราว์เซอร์แล้ว (เขียนไฟล์ไม่สำเร็จ: ${res.error ?? 'ต้องรันผ่าน start-admin.bat'})`,
+    );
+  };
+
+  const handleImportJson = async () => {
     try {
       const parsed = JSON.parse(jsonText) as { customData?: CustomGameData; balanceOverrides?: Partial<typeof BALANCE> } & CustomGameData;
       const custom = parsed.customData ?? parsed;
       applyCustomData(custom);
-      saveCustomData();
       if (parsed.balanceOverrides) {
         setBal((prev) => ({ ...prev, ...parsed.balanceOverrides }));
       }
-      onNotify('นำเข้า Config JSON และบันทึกลงเบราว์เซอร์แล้ว');
+      const res = await saveProjectConfig(parsed.balanceOverrides);
+      onNotify(
+        res.savedToDisk
+          ? 'นำเข้า JSON และบันทึกลงไฟล์ src/data/gameConfig.json แล้ว'
+          : 'นำเข้า JSON ลงเบราว์เซอร์แล้ว',
+      );
     } catch {
       onNotify('JSON ไม่ถูกต้อง กรุณาตรวจสอบรูปแบบอีกครั้ง');
     }
   };
 
-  const handleCopyBalanceTs = async () => {
-    const snippet = JSON.stringify(bal, null, 2);
-    try {
-      await navigator.clipboard.writeText(snippet);
-      onNotify('คัดลอกค่า BALANCE JSON ลงคลิปบอร์ดแล้ว (นำไปอัปเดตใน src/data/balance.ts ได้เลย)');
-    } catch {
-      setJsonText(snippet);
-      onNotify('แสดงค่า BALANCE ในช่องด้านล่างแล้ว');
-    }
-  };
-
-  const handleResetAll = () => {
+  const handleResetAll = async () => {
     resetCustomData();
     setBal({ ...BALANCE });
+    setFScale({ ...FLOOR_SCALE });
     setJsonText('');
-    onNotify('รีเซ็ต Custom Data ทั้งหมดกลับเป็นค่าเริ่มต้นของเกมแล้ว');
+    const res = await saveProjectConfig({ ...BALANCE });
+    onNotify(
+      res.savedToDisk
+        ? 'รีเซ็ตทั้งหมดเป็นค่าเริ่มต้นและบันทึกลงไฟล์แล้ว'
+        : 'รีเซ็ตค่าในเบราว์เซอร์แล้ว',
+    );
   };
 
   return (
@@ -86,16 +98,15 @@ export function ConfigTab({ onNotify }: { onNotify: (msg: string) => void }) {
           <div>
             <h2 className="text-sm font-bold text-amber-300">⚙️ ตั้งค่าสมดุลรวม (Global BALANCE Config)</h2>
             <p className="text-[11px] text-slate-400">
-              ค่าในส่วน Map / Monster / Item จะถูกบันทึกลงเบราว์เซอร์และมีผลกับเกมทันที ส่วนค่า BALANCE สามารถ Export/คัดลอกเพื่อนำไปใส่ใน{' '}
-              <code className="text-sky-300">src/data/balance.ts</code> ได้โดยไม่ต้องแก้โค้ดระบบเกม
+              ทุกค่าที่แก้ไขจะถูกบันทึกลงไฟล์ <code className="text-sky-300">src/data/gameConfig.json</code> ในเครื่องทันที พร้อมเอาขึ้น Git ได้เลย
             </p>
           </div>
           <button
             type="button"
-            onClick={() => void handleCopyBalanceTs()}
-            className="rounded bg-sky-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-sky-500"
+            onClick={() => void handleSaveBalance()}
+            className="rounded bg-emerald-600 px-4 py-1.5 text-xs font-bold text-white hover:bg-emerald-500"
           >
-            📋 คัดลอกค่า BALANCE
+            💾 บันทึก BALANCE ลงไฟล์
           </button>
         </div>
 
@@ -113,6 +124,31 @@ export function ConfigTab({ onNotify }: { onNotify: (msg: string) => void }) {
             </label>
           ))}
         </div>
+
+        <div className="mt-4 border-t border-slate-800 pt-3">
+          <div className="mb-2 text-xs font-bold text-sky-300">📈 อัตราเติบโตมอนสเตอร์ต่อชั้น (FLOOR_SCALE)</div>
+          <div className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-3 lg:grid-cols-6">
+            {([
+              ['hp', 'HP / ชั้น (สัดส่วน)', 0.01],
+              ['atk', 'ATK / ชั้น (สัดส่วน)', 0.005],
+              ['def', 'DEF + / ชั้น', 0.1],
+              ['flee', 'FLEE + / ชั้น', 0.5],
+              ['exp', 'EXP / ชั้น (สัดส่วน)', 0.01],
+              ['zeny', 'Zold / ชั้น (สัดส่วน)', 0.01],
+            ] as [keyof typeof FLOOR_SCALE, string, number][]).map(([k, label, step]) => (
+              <label key={k} className="space-y-1">
+                <span className="text-[11px] text-slate-300">{label}</span>
+                <input
+                  type="number"
+                  step={step}
+                  value={fScale[k]}
+                  onChange={(e) => setFScale((prev) => ({ ...prev, [k]: Number(e.target.value) }))}
+                  className="w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-slate-100"
+                />
+              </label>
+            ))}
+          </div>
+        </div>
       </div>
 
       <div className="rounded-lg border border-slate-800 bg-slate-900 p-4">
@@ -125,10 +161,10 @@ export function ConfigTab({ onNotify }: { onNotify: (msg: string) => void }) {
             <button type="button" onClick={handleDownloadJson} className="rounded bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-500">
               ⬇️ ดาวน์โหลด JSON
             </button>
-            <button type="button" onClick={handleImportJson} className="rounded bg-amber-500 px-3 py-1.5 text-xs font-bold text-black hover:bg-amber-400">
+            <button type="button" onClick={() => void handleImportJson()} className="rounded bg-amber-500 px-3 py-1.5 text-xs font-bold text-black hover:bg-amber-400">
               ⬆️ นำเข้า JSON
             </button>
-            <button type="button" onClick={handleResetAll} className="rounded border border-red-800 bg-red-950/60 px-3 py-1.5 text-xs font-bold text-red-300 hover:bg-red-900/60">
+            <button type="button" onClick={() => void handleResetAll()} className="rounded border border-red-800 bg-red-950/60 px-3 py-1.5 text-xs font-bold text-red-300 hover:bg-red-900/60">
               🔄 รีเซ็ต Custom Data ทั้งหมด
             </button>
           </div>

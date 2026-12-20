@@ -6,9 +6,38 @@ export interface ReleaseNote {
   checkItems: string[];
 }
 
-export const APP_VERSION = '0.1.5';
+export const APP_VERSION = '0.1.7';
 
 export const RELEASE_NOTES: ReleaseNote[] = [
+  {
+    version: '0.1.7',
+    date: '2026-12-20',
+    title: 'รองรับการกำหนดมอนสเตอร์และบอสเจาะจงรายด่าน 100% (1-1..100-10) + FLOOR_SCALE',
+    changes: [
+      'เพิ่ม CUSTOM_FLOOR_POOLS และ CUSTOM_FLOOR_BOSSES ใน floors.ts และ dataRegistry.ts เพื่อกำหนดมอนสเตอร์และบอสแยกเฉพาะด่านได้ 100% (เช่น 1-1, 1-2)',
+      'อัปเกรดหน้า Admin แท็บจัดการ Map ให้เลือกแก้ได้ทั้งระดับ Map และเจาะจงรายด่านพร้อมเลือกบอสประจำด่าน',
+      'เพิ่มการปรับอัตราเติบโตมอนสเตอร์ต่อชั้น (FLOOR_SCALE) ในแท็บ Config และบันทึกลง src/data/gameConfig.json ได้ทันที',
+    ],
+    checkItems: [
+      'เปิด start-admin.bat → แท็บจัดการ Map → เลือก Map 1 แล้วเลือกด่าน 1-2 เพื่อตั้งค่ามอนสเตอร์และบอสเฉพาะด่าน',
+      'เช็กป้ายเวอร์ชันในหน้า System → About ว่าเป็น v0.1.7',
+    ],
+  },
+  {
+    version: '0.1.6',
+    date: '2026-12-20',
+    title: 'เว็บ Admin บันทึกลงไฟล์ในคอมโดยตรง (src/data/gameConfig.json)',
+    changes: [
+      'เพิ่มระบบบันทึก Config จากหน้า Admin ลงไฟล์ src/data/gameConfig.json บนเครื่องโดยตรงผ่าน Vite Dev Server',
+      'ให้ dataRegistry โหลดค่าจาก src/data/gameConfig.json อัตโนมัติเมื่อเปิดเกม พร้อมรองรับการลบอุปกรณ์ (deletedEquipmentIds) และปรับ BALANCE',
+      'เพิ่มไฟล์ start-admin.bat สำหรับดับเบิลคลิกเปิดเว็บ Admin บนเครื่องทันที',
+    ],
+    checkItems: [
+      'ดับเบิลคลิก start-admin.bat เพื่อเปิดหน้า Admin บนเครื่อง',
+      'ลองแก้ข้อมูลแล้วกด "บันทึกลงไฟล์" ตรวจสอบว่าไฟล์ src/data/gameConfig.json อัปเดตตามทันที',
+      'เช็กป้ายเวอร์ชันในหน้า System → About ว่าเป็น v0.1.6',
+    ],
+  },
   {
     version: '0.1.5',
     date: '2026-12-20',

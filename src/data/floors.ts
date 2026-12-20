@@ -91,11 +91,20 @@ export function getMapInfo(chapter: number): MapInfo {
   };
 }
 
-/** ช่อง override รายชื่อมอนสเตอร์ราย Map (แก้ไขได้จาก Dashboard) */
+/** ช่อง override รายชื่อมอนสเตอร์ราย Map (แก้ไขได้จาก Dashboard / Admin) */
 export const CUSTOM_MAP_POOLS: Record<number, MonsterKind[]> = {};
+
+/** ช่อง override รายชื่อมอนสเตอร์เจาะจงรายด่าน (floor 1..1000 เช่น 1-1, 1-2) */
+export const CUSTOM_FLOOR_POOLS: Record<number, MonsterKind[]> = {};
+
+/** ช่อง override บอสเจาะจงรายด่าน (floor 1..1000) */
+export const CUSTOM_FLOOR_BOSSES: Record<number, MonsterKind> = {};
 
 export function getFloorPool(floor: number): MonsterKind[] {
   const f = Math.min(Math.max(1, Math.floor(floor)), BALANCE.m1MaxFloor);
+  if (CUSTOM_FLOOR_POOLS[f] && CUSTOM_FLOOR_POOLS[f].length > 0) {
+    return CUSTOM_FLOOR_POOLS[f];
+  }
   const { chapter } = parseFloor(f);
   if (CUSTOM_MAP_POOLS[chapter] && CUSTOM_MAP_POOLS[chapter].length > 0) {
     return CUSTOM_MAP_POOLS[chapter];
@@ -174,6 +183,7 @@ export function pickFloorMonster(floor: number, rng: () => number): MonsterKind 
 /** ชนิดของบอสประจำชั้น (ดึงบอสประจำเขตของ Tier นั้นจาก TIER_MONSTERS) */
 export function getFloorBossKind(floor: number): MonsterKind {
   const f = Math.min(Math.max(1, Math.floor(floor)), BALANCE.m1MaxFloor);
+  if (CUSTOM_FLOOR_BOSSES[f]) return CUSTOM_FLOOR_BOSSES[f];
   const { chapter } = parseFloor(f);
   const tier = getChapterTier(chapter);
   return getZoneBoss(tier)?.id ?? (`tm_boss_t${tier}` as MonsterKind);

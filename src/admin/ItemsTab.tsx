@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { saveCustomData } from '../data/dataRegistry';
+import { saveProjectConfig } from './adminSave';
 import {
   BONUS_LABELS,
   EQUIP_SLOTS,
@@ -56,7 +56,7 @@ export function ItemsTab({ onNotify }: { onNotify: (msg: string) => void }) {
     setBonuses({ atk: 10 });
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const cleanId = idInput.trim();
     if (!cleanId) {
       onNotify('กรุณาระบุ Item ID');
@@ -76,22 +76,30 @@ export function ItemsTab({ onNotify }: { onNotify: (msg: string) => void }) {
       ) as EquipBonuses,
     };
     EQUIPMENT[cleanId] = next;
-    saveCustomData();
+    const res = await saveProjectConfig();
     setItemIds(Object.keys(EQUIPMENT));
     setIsNew(false);
     setSelectedId(cleanId);
-    onNotify(`บันทึกไอเทม "${next.name}" (${cleanId}) แล้ว`);
+    onNotify(
+      res.savedToDisk
+        ? `บันทึกลงไฟล์แล้ว: "${next.name}" (${cleanId})`
+        : `บันทึกในเบราว์เซอร์แล้ว (เขียนไฟล์ไม่สำเร็จ: ${res.error ?? 'ต้องรันผ่าน start-admin.bat'})`,
+    );
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (isNew || !selectedId || !(selectedId in EQUIPMENT)) return;
     const removedName = EQUIPMENT[selectedId].name;
     delete EQUIPMENT[selectedId];
-    saveCustomData();
+    const res = await saveProjectConfig();
     const nextIds = Object.keys(EQUIPMENT);
     setItemIds(nextIds);
     setSelectedId(nextIds[0] ?? '');
-    onNotify(`ลบไอเทม "${removedName}" แล้ว`);
+    onNotify(
+      res.savedToDisk
+        ? `ลบไอเทม "${removedName}" และบันทึกลงไฟล์แล้ว`
+        : `ลบไอเทม "${removedName}" ในเบราว์เซอร์แล้ว`,
+    );
   };
 
   const filtered = itemIds.filter((id) => {
@@ -154,7 +162,7 @@ export function ItemsTab({ onNotify }: { onNotify: (msg: string) => void }) {
             {!isNew && (
               <button
                 type="button"
-                onClick={handleDelete}
+                onClick={() => void handleDelete()}
                 className="rounded border border-red-800 bg-red-950/60 px-3 py-1.5 text-xs font-bold text-red-300 hover:bg-red-900/60"
               >
                 🗑️ ลบไอเทมนี้
@@ -162,10 +170,10 @@ export function ItemsTab({ onNotify }: { onNotify: (msg: string) => void }) {
             )}
             <button
               type="button"
-              onClick={handleSave}
+              onClick={() => void handleSave()}
               className="rounded bg-emerald-600 px-4 py-1.5 text-xs font-bold text-white hover:bg-emerald-500"
             >
-              💾 บันทึกไอเทม
+              💾 บันทึกลงไฟล์
             </button>
           </div>
         </div>

@@ -21,9 +21,9 @@ export function AdminApp() {
       <header className="border-b border-slate-800 bg-slate-900/90 backdrop-blur">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div>
-            <h1 className="text-base font-bold text-amber-300">🛠️ Midgard Floor — Admin Data Manager</h1>
+            <h1 className="text-base font-bold text-amber-300">🛠️ Midgard Floor — Local Admin Data Manager</h1>
             <p className="text-xs text-slate-400">
-              เว็บจัดการข้อมูล Map, Monster, Drop Rate, EXP, Item และ Config แยกจากตัวเกม
+              แก้ไขข้อมูล Map, Monster, Drop Rate, EXP, Item และ Config แล้วบันทึกลงไฟล์ <code className="text-sky-300">src/data/gameConfig.json</code> ในเครื่องทันที
             </p>
           </div>
           <a

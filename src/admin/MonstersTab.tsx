@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { saveCustomData } from '../data/dataRegistry';
+import { saveProjectConfig } from './adminSave';
 import { EQUIPMENT } from '../data/equipment';
 import { MATERIAL_IDS, MATERIALS } from '../data/materials';
 import {
@@ -54,7 +54,7 @@ export function MonstersTab({ onNotify }: { onNotify: (msg: string) => void }) {
     return k.toLowerCase().includes(q) || m.name.toLowerCase().includes(q);
   });
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const target = mode === 'boss' ? BOSSES[kind] : MONSTERS[kind];
     target.name = name.trim() || target.name;
     target.hp = Math.max(1, Number(hp) || 1);
@@ -71,8 +71,12 @@ export function MonstersTab({ onNotify }: { onNotify: (msg: string) => void }) {
     } else if (habitat.trim()) {
       MONSTER_HABITAT[kind] = habitat.trim();
     }
-    saveCustomData();
-    onNotify(`บันทึก ${mode === 'boss' ? 'Boss' : 'Monster'} "${target.name}" แล้ว`);
+    const res = await saveProjectConfig();
+    onNotify(
+      res.savedToDisk
+        ? `บันทึกลงไฟล์แล้ว: ${mode === 'boss' ? 'Boss' : 'Monster'} "${target.name}"`
+        : `บันทึกในเบราว์เซอร์แล้ว (เขียนไฟล์ไม่สำเร็จ: ${res.error ?? 'ต้องรันผ่าน start-admin.bat'})`,
+    );
   };
 
   const addCustomDrop = () => {
@@ -134,10 +138,10 @@ export function MonstersTab({ onNotify }: { onNotify: (msg: string) => void }) {
           </h2>
           <button
             type="button"
-            onClick={handleSave}
+            onClick={() => void handleSave()}
             className="rounded bg-emerald-600 px-4 py-1.5 text-xs font-bold text-white hover:bg-emerald-500"
           >
-            💾 บันทึกการเปลี่ยนแปลง
+            💾 บันทึกลงไฟล์
           </button>
         </div>
 
