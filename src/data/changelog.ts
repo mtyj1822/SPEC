@@ -6,9 +6,26 @@ export interface ReleaseNote {
   checkItems: string[];
 }
 
-export const APP_VERSION = '0.1.1';
+export const APP_VERSION = '0.1.2';
 
 export const RELEASE_NOTES: ReleaseNote[] = [
+  {
+    version: '0.1.2',
+    date: '2026-12-20',
+    title: 'แก้ปัญหาเซฟหายเมื่อเข้าเกมใหม่ (Race Condition & Cloud Save Guard)',
+    changes: [
+      'แก้ Race condition ใน initAuth ไม่ให้เข้าเกมด้วยตัวละคร Lv.1 ก่อนโหลด Cloud Save เสร็จ',
+      'บล็อกการ autosave และ saveNow จนกว่าเซฟจะโหลดเสร็จสมบูรณ์ ป้องกันการเขียนทับทั้ง localStorage และ Cloud Save',
+      'เพิ่มหน้าแจ้งเตือนพร้อมปุ่ม "ลองโหลดเซฟใหม่" ใน AuthGate เมื่อโหลดเซฟจากเซิร์ฟเวอร์ไม่สำเร็จ',
+      'แยกเจ้าของเซฟสำรองใน localStorage ตามบัญชีผู้ใช้ ป้องกันเซฟข้ามบัญชีทับกัน และแก้ลำดับการคืนค่า floorKills',
+      'เพิ่มตัวป้องกันฝั่งเซิร์ฟเวอร์ (game-action) ปฏิเสธการเขียนทับเซฟที่มีความคืบหน้าด้วยข้อมูลเริ่มต้น Lv.1',
+    ],
+    checkItems: [
+      'เข้าเกมใหม่หรือรีเฟรชหน้าเว็บ ตัวละคร เลเวล ชั้น และไอเทมต้องโหลดกลับมาครบไม่เริ่มใหม่เป็น Lv.1',
+      'หากเน็ตหลุดหรือโหลด Cloud Save พลาด ต้องขึ้นปุ่ม "ลองโหลดเซฟใหม่" แทนการปล่อยเข้าเกมเป็น Lv.1',
+      'เช็กป้ายเวอร์ชันในหน้า System → About ว่าเป็น v0.1.2',
+    ],
+  },
   {
     version: '0.1.1',
     date: '2026-12-20',
