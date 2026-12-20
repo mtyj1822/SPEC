@@ -6,9 +6,22 @@ export interface ReleaseNote {
   checkItems: string[];
 }
 
-export const APP_VERSION = '0.1.7';
+export const APP_VERSION = '0.1.8';
 
 export const RELEASE_NOTES: ReleaseNote[] = [
+  {
+    version: '0.1.8',
+    date: '2026-12-20',
+    title: 'แยก Bundle Chunk (Phaser/Supabase/Vendor) + แก้เทสต์แกว่ง',
+    changes: [
+      'ตั้งค่า manualChunks ใน vite.config.ts แยก phaser, supabase และ react/zustand ออกเป็น chunk ย่อย ช่วยให้โหลดหน้าเกมเร็วขึ้นและเบราว์เซอร์แคชไลบรารีไว้ได้เมื่ออัปเดตตัวเกม',
+      'แก้เทสต์ใน battleEngine.test.ts ให้ใช้ seededRng ตั้งแต่ตอนเริ่มชั้น เพื่อไม่ให้สุ่มแกว่ง',
+    ],
+    checkItems: [
+      'เข้าเกมบนมือถือหรือเครือข่ายจริง ต้องโหลดส่วน UI/ข้อมูลเกมเร็วขึ้นและแคชแยกจาก Phaser',
+      'เช็กป้ายเวอร์ชันในหน้า System → About ว่าเป็น v0.1.8',
+    ],
+  },
   {
     version: '0.1.7',
     date: '2026-12-20',

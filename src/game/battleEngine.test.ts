@@ -147,6 +147,7 @@ describe('floor quota & boss challenge', () => {
   it('spawns normal monsters continuously and grants rewards per kill', () => {
     const w = createWorld();
     const rng = seededRng(3);
+    startFloor(w, false, rng);
     expect(w.battle.enemies.length).toBe(BALANCE.maxOnField);
     let steps = 0;
     while (w.battle.floorKills === 0 && steps++ < 1000) step(w, 0.05, rng);

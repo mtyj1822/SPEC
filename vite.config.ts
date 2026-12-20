@@ -12,6 +12,13 @@ export default defineConfig({
         main: 'index.html',
         admin: 'admin.html',
       },
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/phaser')) return 'phaser';
+          if (id.includes('node_modules/@supabase')) return 'supabase';
+          if (id.includes('node_modules/react') || id.includes('node_modules/zustand')) return 'vendor';
+        },
+      },
     },
   },
   test: { environment: 'node', include: ['src/**/*.test.ts'] },
