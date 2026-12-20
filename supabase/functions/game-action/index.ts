@@ -190,7 +190,7 @@ Deno.serve(async (req) => {
     if (
       typeof h.level !== 'number' || h.level < 1 || h.level > 999 ||
       typeof h.zeny !== 'number' || h.zeny < 0 ||
-      typeof saveData.currentFloor !== 'number' || saveData.currentFloor < 1 || saveData.currentFloor > 500
+      typeof saveData.currentFloor !== 'number' || saveData.currentFloor < 1 || saveData.currentFloor > 1000
     ) {
       return new Response(JSON.stringify({ error: 'Out-of-bounds save values' }), {
         status: 400,

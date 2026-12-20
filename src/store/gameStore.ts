@@ -5,7 +5,7 @@ import { createEquipInstance, createSlotEnhanceLevels, EQUIPMENT_IDS, type Equip
 import { ALL_SKILL_IDS, SKILLS, type AnySkillId, type SkillId } from '../data/skills';
 import { craftItem as engineCraftItem, derive, allocateStat, castSkill, challengeBoss as engineChallengeBoss, createBattle, createHero, createMonsterKills, createProgress, createSettings, equipItem as engineEquipItem, getFreeBagSlots, grantOfflineRewards, moveSkillPriority as engineMoveSkillPriority, pushLog, reorderSkillSlot as engineReorderSkillSlot, resetSkills as engineResetSkills, salvageItem as engineSalvageItem, salvageItemsByRarity as engineSalvageItemsByRarity, selectFloor as engineSelectFloor, sellItem as engineSellItem, sellItemsByRarity as engineSellItemsByRarity, sellMaterial as engineSellMaterial, setEquippedSkillSlot as engineSetSkillSlot, startFloor, step, syncUnlockedSkills, transferAffix as engineTransferAffix, unequipItem as engineUnequipItem, upgradeSkill as engineUpgradeSkill, type Battle, type BattleLog, type Hero, type Phase, type Progress, type Settings, type World } from '../game/battleEngine';
 import type { Rarity } from '../data/equipment';
-import type { MaterialId } from '../data/materials';
+import { createMaterials, type MaterialId } from '../data/materials';
 import type { StatKey } from '../data/stats';
 import { backupRaw, loadGame, saveGame, SAVE_KEY, type OfflineSession, type SaveData } from '../utils/saveManager';
 import { calculateOfflineRewards, type OfflineReward } from '../utils/offlineCalculator';
@@ -258,10 +258,12 @@ export const useGame = create<GameState>((set, get) => {
       offlineSession: s.offlineSession,
       settings: s.settings,
     };
+    // บันทึกลง localStorage เสมอเป็นสำรองแบบ synchronous (กันข้อมูลหายตอนปิดแท็บก่อน Cloud sync เสร็จ)
+    const localOk = saveGame(data);
     if (s.authUser && supabase) {
       void invokeGameAction('save_progress', { saveData: data }).then((res) => {
         set({
-          saveFailed: !res.ok,
+          saveFailed: !res.ok && !localOk,
           lastSavedAt: res.ok ? data.lastSeenAt : s.lastSavedAt,
           cloudSyncStatus: res.ok ? 'synced' : 'error',
           cloudSyncError: res.error ?? null,
@@ -269,14 +271,17 @@ export const useGame = create<GameState>((set, get) => {
       });
       return;
     }
-    const ok = saveGame(data);
-    set({ saveFailed: !ok, lastSavedAt: ok ? data.lastSeenAt : s.lastSavedAt });
+    set({ saveFailed: !localOk, lastSavedAt: localOk ? data.lastSeenAt : s.lastSavedAt });
   };
 
   let authInitialized = false;
+  let loadedUserId: string | null = null;
   const applySaveData = (d: SaveData) => {
     const w = world();
-    Object.assign(w.hero, d.hero);
+    Object.assign(w.hero, d.hero, {
+      slotEnhanceLevels: { ...createSlotEnhanceLevels(), ...(d.hero.slotEnhanceLevels ?? {}) },
+      materials: { ...createMaterials(), ...(d.hero.materials ?? {}) },
+    });
     syncUnlockedSkills(w.hero);
     Object.assign(w.settings, d.settings);
     w.progress.currentFloor = d.currentFloor;
@@ -286,6 +291,7 @@ export const useGame = create<GameState>((set, get) => {
     startFloor(w, (d.floorKills ?? 0) > 0);
     w.battle.floorKills = d.floorKills ?? 0;
     const off = computeOfflineStateFromSave(d, w.hero, w.settings);
+    saveGame(d);
     set({
       hero: { ...w.hero },
       settings: { ...w.settings },
@@ -331,22 +337,39 @@ export const useGame = create<GameState>((set, get) => {
       const client = supabase;
       const handleUser = async (user: { id: string; email?: string | null } | null) => {
         if (!user) {
+          loadedUserId = null;
           set({ authUser: null, authLoading: false, isAdmin: false, serverMonthlyPass: false, cloudSyncStatus: 'idle', cloudSyncError: null });
           return;
         }
+        // ป้องกัน TOKEN_REFRESHED หรือ event ซ้ำเขียนทับ state ที่กำลังเล่นอยู่
+        if (loadedUserId === user.id) {
+          set({ authUser: { id: user.id, email: user.email ?? null }, authLoading: false });
+          return;
+        }
+        loadedUserId = user.id;
         set({ authUser: { id: user.id, email: user.email ?? null }, authLoading: true, cloudSyncStatus: 'syncing', cloudSyncError: null });
         const [ent, initRes] = await Promise.all([fetchUserEntitlements(user.id), invokeGameAction('init')]);
         set({ isAdmin: ent.isAdmin, serverMonthlyPass: ent.isMonthlyPass });
+        const localRes = loadGame();
+        const pickAndApply = (cloudSave: SaveData) => {
+          if (!import.meta.env.DEV) cloudSave.settings.monthlyPass = ent.isMonthlyPass;
+          // หากเซฟในเครื่องใหม่กว่าเซฟบน Cloud (เช่น ปิดแท็บก่อน Cloud sync เสร็จ) ให้ใช้เซฟในเครื่องแล้วซิงค์ขึ้น Cloud
+          if (localRes.status === 'ok' && localRes.data.lastSeenAt > cloudSave.lastSeenAt) {
+            if (!import.meta.env.DEV) localRes.data.settings.monthlyPass = ent.isMonthlyPass;
+            applySaveData(localRes.data);
+            void invokeGameAction('save_progress', { saveData: localRes.data });
+          } else {
+            applySaveData(cloudSave);
+          }
+        };
         if (initRes.ok && initRes.saveData) {
-          if (!import.meta.env.DEV) initRes.saveData.settings.monthlyPass = ent.isMonthlyPass;
-          applySaveData(initRes.saveData);
+          pickAndApply(initRes.saveData);
           set({ authLoading: false, cloudSyncStatus: 'synced', cloudSyncError: null });
         } else {
           // Fallback: ลองอ่านตรงจาก player_saves
           const cloud = await fetchCloudSave(user.id);
           if (cloud.data) {
-            if (!import.meta.env.DEV) cloud.data.settings.monthlyPass = ent.isMonthlyPass;
-            applySaveData(cloud.data);
+            pickAndApply(cloud.data);
             set({ authLoading: false, cloudSyncStatus: 'synced', cloudSyncError: null });
           } else {
             set({ authLoading: false, cloudSyncStatus: 'error', cloudSyncError: initRes.error ?? cloud.error ?? 'โหลดเซฟไม่สำเร็จ' });
