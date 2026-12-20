@@ -206,32 +206,49 @@ Deno.serve(async (req) => {
     ]);
 
     const isAdmin = roleRow?.role === 'admin';
-    if (!isAdmin && prevRow?.save_data) {
+    if (prevRow?.save_data) {
       const prev = prevRow.save_data;
-      const elapsedSec = Math.max(10, (now - new Date(prevRow.last_server_seen_at).getTime()) / 1000);
       const prevLv = Number(prev.hero?.level ?? 1);
       const prevZeny = Number(prev.hero?.zeny ?? 0);
       const prevFloor = Number(prev.highestClearedFloor ?? 0);
 
-      // ป้องกันการเสกเลเวล / เงิน / ข้ามชั้นผิดปกติ
-      const maxLvGain = Math.max(15, Math.ceil(elapsedSec / 3));
-      const maxZenyGain = Math.max(50000, elapsedSec * 5000 * Math.max(1, prevFloor));
-      const maxFloorJump = Math.max(10, Math.ceil(elapsedSec / 5));
-
-      if (h.level - prevLv > maxLvGain || h.zeny - prevZeny > maxZenyGain || (saveData.highestClearedFloor ?? 0) - prevFloor > maxFloorJump) {
+      // ป้องกันการเขียนทับเซฟที่มีความคืบหน้าด้วยเซฟเริ่มต้น Lv.1 (กรณี Client ยังโหลดเซฟไม่เสร็จ)
+      if ((prevLv > 1 || prevFloor > 0 || prevZeny > 0) && h.level === 1 && (saveData.highestClearedFloor ?? 0) === 0 && h.zeny === 0) {
         await logAction(supabase, userId, 'suspicious_delta', {
-          elapsedSec,
+          reason: 'prevented_fresh_overwrite',
           prevLv,
-          nextLv: h.level,
-          prevZeny,
-          nextZeny: h.zeny,
           prevFloor,
-          nextFloor: saveData.highestClearedFloor ?? 0,
+          prevZeny,
         });
-        return new Response(JSON.stringify({ error: 'Suspicious progress detected' }), {
+        return new Response(JSON.stringify({ error: 'Refusing to overwrite progressed save with fresh state' }), {
           status: 400,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
+      }
+
+      if (!isAdmin) {
+        const elapsedSec = Math.max(10, (now - new Date(prevRow.last_server_seen_at).getTime()) / 1000);
+
+        // ป้องกันการเสกเลเวล / เงิน / ข้ามชั้นผิดปกติ
+        const maxLvGain = Math.max(15, Math.ceil(elapsedSec / 3));
+        const maxZenyGain = Math.max(50000, elapsedSec * 5000 * Math.max(1, prevFloor));
+        const maxFloorJump = Math.max(10, Math.ceil(elapsedSec / 5));
+
+        if (h.level - prevLv > maxLvGain || h.zeny - prevZeny > maxZenyGain || (saveData.highestClearedFloor ?? 0) - prevFloor > maxFloorJump) {
+          await logAction(supabase, userId, 'suspicious_delta', {
+            elapsedSec,
+            prevLv,
+            nextLv: h.level,
+            prevZeny,
+            nextZeny: h.zeny,
+            prevFloor,
+            nextFloor: saveData.highestClearedFloor ?? 0,
+          });
+          return new Response(JSON.stringify({ error: 'Suspicious progress detected' }), {
+            status: 400,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          });
+        }
       }
     }
 

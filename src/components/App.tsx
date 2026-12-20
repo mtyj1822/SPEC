@@ -45,6 +45,7 @@ export default function App() {
   const initAuth = useGame((s) => s.initAuth);
   const authUser = useGame((s) => s.authUser);
   const authLoading = useGame((s) => s.authLoading);
+  const saveHydrated = useGame((s) => s.saveHydrated);
   const isAdmin = useGame((s) => s.isAdmin);
   const hiddenAtRef = useRef<number | null>(null);
   useEffect(() => {
@@ -71,7 +72,7 @@ export default function App() {
     };
   }, [setPaused, checkHiddenReturn, initAuth]);
 
-  if (isSupabaseConfigured && (authLoading || !authUser)) {
+  if (isSupabaseConfigured && (authLoading || !authUser || !saveHydrated)) {
     return <AuthGate />;
   }
 

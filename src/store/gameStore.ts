@@ -7,7 +7,7 @@ import { craftItem as engineCraftItem, derive, allocateStat, castSkill, challeng
 import type { Rarity } from '../data/equipment';
 import { createMaterials, type MaterialId } from '../data/materials';
 import type { StatKey } from '../data/stats';
-import { backupRaw, loadGame, saveGame, SAVE_KEY, type OfflineSession, type SaveData } from '../utils/saveManager';
+import { backupRaw, getSaveOwner, loadGame, saveGame, SAVE_KEY, setSaveOwner, type OfflineSession, type SaveData } from '../utils/saveManager';
 import { calculateOfflineRewards, type OfflineReward } from '../utils/offlineCalculator';
 import { attemptEnhance, attemptRefine, attemptSlotEnhance } from '../utils/upgradeEngine';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
@@ -47,6 +47,7 @@ interface GameState {
   leaderboardOpen: boolean;
   craftingOpen: boolean;
   saveBlocked: { reason: string; raw: string } | null;
+  saveHydrated: boolean;
   lastSavedAt: number | null;
   saveFailed: boolean;
   hint: string;
@@ -57,6 +58,7 @@ interface GameState {
   cloudSyncStatus: 'idle' | 'syncing' | 'synced' | 'error';
   cloudSyncError: string | null;
   initAuth: () => void;
+  retryLoadCloudSave: () => Promise<void>;
   signInWithEmail: (email: string, password: string) => Promise<string | null>;
   signUpWithEmail: (email: string, password: string) => Promise<string | null>;
   signOut: () => Promise<void>;
@@ -245,7 +247,7 @@ export const useGame = create<GameState>((set, get) => {
   };
   const persist = () => {
     const s = get();
-    if (s.saveBlocked) return;
+    if (s.saveBlocked || !s.saveHydrated) return;
     const data: SaveData = {
       saveVersion: BALANCE.saveVersion,
       lastSeenAt: Date.now(),
@@ -260,6 +262,7 @@ export const useGame = create<GameState>((set, get) => {
     };
     // บันทึกลง localStorage เสมอเป็นสำรองแบบ synchronous (กันข้อมูลหายตอนปิดแท็บก่อน Cloud sync เสร็จ)
     const localOk = saveGame(data);
+    if (localOk && s.authUser) setSaveOwner(s.authUser.id);
     if (s.authUser && supabase) {
       void invokeGameAction('save_progress', { saveData: data }).then((res) => {
         set({
@@ -276,7 +279,8 @@ export const useGame = create<GameState>((set, get) => {
 
   let authInitialized = false;
   let loadedUserId: string | null = null;
-  const applySaveData = (d: SaveData) => {
+  let loadingUserId: string | null = null;
+  const applySaveData = (d: SaveData, ownerUserId?: string | null) => {
     const w = world();
     Object.assign(w.hero, d.hero, {
       slotEnhanceLevels: { ...createSlotEnhanceLevels(), ...(d.hero.slotEnhanceLevels ?? {}) },
@@ -288,10 +292,10 @@ export const useGame = create<GameState>((set, get) => {
     w.progress.highestClearedFloor = d.highestClearedFloor;
     w.progress.floorRecords = { ...d.floorRecords };
     w.progress.monsterKills = { ...createMonsterKills(), ...(d.monsterKills ?? {}) };
-    startFloor(w, (d.floorKills ?? 0) > 0);
     w.battle.floorKills = d.floorKills ?? 0;
+    startFloor(w, w.battle.floorKills > 0);
     const off = computeOfflineStateFromSave(d, w.hero, w.settings);
-    saveGame(d);
+    if (saveGame(d) && ownerUserId) setSaveOwner(ownerUserId);
     set({
       hero: { ...w.hero },
       settings: { ...w.settings },
@@ -300,6 +304,70 @@ export const useGame = create<GameState>((set, get) => {
       pendingOfflineReward: off.pendingOfflineReward,
       view: buildView(w),
     });
+  };
+
+  const loadCloudForUser = async (user: { id: string; email?: string | null }) => {
+    if (loadingUserId === user.id) return;
+    loadingUserId = user.id;
+    set({
+      authUser: { id: user.id, email: user.email ?? null },
+      authLoading: true,
+      saveHydrated: false,
+      cloudSyncStatus: 'syncing',
+      cloudSyncError: null,
+    });
+    try {
+      const [ent, initRes] = await Promise.all([fetchUserEntitlements(user.id), invokeGameAction('init')]);
+      if (loadingUserId !== user.id) return;
+      set({ isAdmin: ent.isAdmin, serverMonthlyPass: ent.isMonthlyPass });
+      const localRes = loadGame();
+      const localOwner = getSaveOwner();
+      const canUseLocal = localRes.status === 'ok' && (!localOwner || localOwner === user.id);
+      const pickAndApply = (cloudSave: SaveData) => {
+        if (!import.meta.env.DEV) cloudSave.settings.monthlyPass = ent.isMonthlyPass;
+        // หากเซฟในเครื่องของบัญชีนี้ใหม่กว่าเซฟบน Cloud (เช่น ปิดแท็บก่อน Cloud sync เสร็จ) ให้ใช้เซฟในเครื่องแล้วซิงค์ขึ้น Cloud
+        if (canUseLocal && localRes.data.lastSeenAt > cloudSave.lastSeenAt) {
+          if (!import.meta.env.DEV) localRes.data.settings.monthlyPass = ent.isMonthlyPass;
+          applySaveData(localRes.data, user.id);
+          void invokeGameAction('save_progress', { saveData: localRes.data });
+        } else {
+          applySaveData(cloudSave, user.id);
+        }
+      };
+      if (initRes.ok && initRes.saveData) {
+        pickAndApply(initRes.saveData);
+        loadedUserId = user.id;
+        loadingUserId = null;
+        set({ authLoading: false, saveHydrated: true, cloudSyncStatus: 'synced', cloudSyncError: null });
+        return;
+      }
+      // Fallback: ลองอ่านตรงจาก player_saves
+      const cloud = await fetchCloudSave(user.id);
+      if (loadingUserId !== user.id) return;
+      if (cloud.data) {
+        pickAndApply(cloud.data);
+        loadedUserId = user.id;
+        loadingUserId = null;
+        set({ authLoading: false, saveHydrated: true, cloudSyncStatus: 'synced', cloudSyncError: null });
+        return;
+      }
+      loadingUserId = null;
+      set({
+        authLoading: false,
+        saveHydrated: false,
+        cloudSyncStatus: 'error',
+        cloudSyncError: initRes.error ?? cloud.error ?? 'โหลดเซฟไม่สำเร็จ',
+      });
+    } catch (err) {
+      if (loadingUserId !== user.id) return;
+      loadingUserId = null;
+      set({
+        authLoading: false,
+        saveHydrated: false,
+        cloudSyncStatus: 'error',
+        cloudSyncError: err instanceof Error ? err.message : 'เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ',
+      });
+    }
   };
 
   return {
@@ -318,6 +386,7 @@ export const useGame = create<GameState>((set, get) => {
     leaderboardOpen: false,
     craftingOpen: false,
     saveBlocked: init.blocked,
+    saveHydrated: !isSupabaseConfigured,
     lastSavedAt: null,
     saveFailed: false,
     hint: '',
@@ -330,7 +399,7 @@ export const useGame = create<GameState>((set, get) => {
 
     initAuth: () => {
       if (authInitialized || !supabase) {
-        if (!supabase) set({ authLoading: false });
+        if (!supabase) set({ authLoading: false, saveHydrated: true });
         return;
       }
       authInitialized = true;
@@ -338,7 +407,16 @@ export const useGame = create<GameState>((set, get) => {
       const handleUser = async (user: { id: string; email?: string | null } | null) => {
         if (!user) {
           loadedUserId = null;
-          set({ authUser: null, authLoading: false, isAdmin: false, serverMonthlyPass: false, cloudSyncStatus: 'idle', cloudSyncError: null });
+          loadingUserId = null;
+          set({
+            authUser: null,
+            authLoading: false,
+            saveHydrated: false,
+            isAdmin: false,
+            serverMonthlyPass: false,
+            cloudSyncStatus: 'idle',
+            cloudSyncError: null,
+          });
           return;
         }
         // ป้องกัน TOKEN_REFRESHED หรือ event ซ้ำเขียนทับ state ที่กำลังเล่นอยู่
@@ -346,40 +424,19 @@ export const useGame = create<GameState>((set, get) => {
           set({ authUser: { id: user.id, email: user.email ?? null }, authLoading: false });
           return;
         }
-        loadedUserId = user.id;
-        set({ authUser: { id: user.id, email: user.email ?? null }, authLoading: true, cloudSyncStatus: 'syncing', cloudSyncError: null });
-        const [ent, initRes] = await Promise.all([fetchUserEntitlements(user.id), invokeGameAction('init')]);
-        set({ isAdmin: ent.isAdmin, serverMonthlyPass: ent.isMonthlyPass });
-        const localRes = loadGame();
-        const pickAndApply = (cloudSave: SaveData) => {
-          if (!import.meta.env.DEV) cloudSave.settings.monthlyPass = ent.isMonthlyPass;
-          // หากเซฟในเครื่องใหม่กว่าเซฟบน Cloud (เช่น ปิดแท็บก่อน Cloud sync เสร็จ) ให้ใช้เซฟในเครื่องแล้วซิงค์ขึ้น Cloud
-          if (localRes.status === 'ok' && localRes.data.lastSeenAt > cloudSave.lastSeenAt) {
-            if (!import.meta.env.DEV) localRes.data.settings.monthlyPass = ent.isMonthlyPass;
-            applySaveData(localRes.data);
-            void invokeGameAction('save_progress', { saveData: localRes.data });
-          } else {
-            applySaveData(cloudSave);
-          }
-        };
-        if (initRes.ok && initRes.saveData) {
-          pickAndApply(initRes.saveData);
-          set({ authLoading: false, cloudSyncStatus: 'synced', cloudSyncError: null });
-        } else {
-          // Fallback: ลองอ่านตรงจาก player_saves
-          const cloud = await fetchCloudSave(user.id);
-          if (cloud.data) {
-            pickAndApply(cloud.data);
-            set({ authLoading: false, cloudSyncStatus: 'synced', cloudSyncError: null });
-          } else {
-            set({ authLoading: false, cloudSyncStatus: 'error', cloudSyncError: initRes.error ?? cloud.error ?? 'โหลดเซฟไม่สำเร็จ' });
-          }
-        }
+        await loadCloudForUser(user);
       };
       void client.auth.getSession().then(({ data }) => handleUser(data.session?.user ?? null));
       client.auth.onAuthStateChange((_ev, session) => {
         void handleUser(session?.user ?? null);
       });
+    },
+
+    retryLoadCloudSave: async () => {
+      const user = get().authUser;
+      if (!user || !supabase) return;
+      loadedUserId = null;
+      await loadCloudForUser(user);
     },
 
     signInWithEmail: async (email, password) => {
@@ -401,7 +458,7 @@ export const useGame = create<GameState>((set, get) => {
 
     syncCloudNow: async () => {
       const s = get();
-      if (!s.authUser || !supabase) return;
+      if (!s.authUser || !supabase || !s.saveHydrated) return;
       set({ cloudSyncStatus: 'syncing', cloudSyncError: null });
       const data: SaveData = {
         saveVersion: BALANCE.saveVersion,

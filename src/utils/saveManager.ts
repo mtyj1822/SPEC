@@ -7,6 +7,22 @@ import type { MonsterKind } from '../data/monsters';
 import type { FloorRecord, Hero, Settings } from '../game/battleEngine';
 
 export const SAVE_KEY = 'midgard-floor-save';
+export const SAVE_OWNER_KEY = 'midgard-floor-save-owner';
+
+export function getSaveOwner(): string | null {
+  try {
+    return localStorage.getItem(SAVE_OWNER_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setSaveOwner(userId: string | null): void {
+  try {
+    if (userId) localStorage.setItem(SAVE_OWNER_KEY, userId);
+    else localStorage.removeItem(SAVE_OWNER_KEY);
+  } catch { /* ignore */ }
+}
 
 export interface OfflineSession {
   floor: number;

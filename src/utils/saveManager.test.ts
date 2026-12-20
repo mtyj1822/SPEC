@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { validate, loadGame, saveGame, backupRaw, SAVE_KEY, type SaveData } from './saveManager';
+import { validate, loadGame, saveGame, backupRaw, getSaveOwner, setSaveOwner, SAVE_KEY, type SaveData } from './saveManager';
 import { BALANCE } from '../data/balance';
 import { createEquipInstance } from '../data/equipment';
 import { createHero, createSettings } from '../game/battleEngine';
@@ -59,6 +59,14 @@ describe('saveManager', () => {
     const key = backupRaw('{"old":1}');
     expect(key).not.toBeNull();
     expect(store[key!]).toBe('{"old":1}');
+  });
+
+  it('tracks and clears local save owner', () => {
+    expect(getSaveOwner()).toBeNull();
+    setSaveOwner('user-123');
+    expect(getSaveOwner()).toBe('user-123');
+    setSaveOwner(null);
+    expect(getSaveOwner()).toBeNull();
   });
 
   it('auto-migrates v1, v2, v3 and v4 saves to v5', () => {
