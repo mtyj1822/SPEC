@@ -83,6 +83,7 @@ export type GameEvent =
   | { t: 'kill'; id: number }
   | { t: 'skill'; id: SkillId }
   | { t: 'toast'; text: string; color: string }
+  | { t: 'drop'; enemyId: number; text: string; color: string }
   | { t: 'levelup' }
   | { t: 'floor'; floor: number };
 
@@ -233,7 +234,7 @@ export function getFreeBagSlots(h: Hero): number {
   return Math.max(0, BALANCE.maxBagSlots - getUsedBagSlots(h));
 }
 
-function tryAddMaterial(w: World, mid: MaterialId, qty: number, labelPrefix = ''): boolean {
+function tryAddMaterial(w: World, mid: MaterialId, qty: number, labelPrefix = '', enemyId?: number): boolean {
   if (qty <= 0) return false;
   const h = w.hero;
   const current = h.materials[mid] ?? 0;
@@ -243,6 +244,14 @@ function tryAddMaterial(w: World, mid: MaterialId, qty: number, labelPrefix = ''
   }
   h.materials[mid] = current + qty;
   pushLog(w, `${MATERIALS[mid].icon} ${labelPrefix}${MATERIALS[mid].name} ×${qty}`, 'reward');
+  if (enemyId !== undefined) {
+    emit(w, {
+      t: 'drop',
+      enemyId,
+      text: `${MATERIALS[mid].icon} ${MATERIALS[mid].name}${qty > 1 ? ` ×${qty}` : ''}`,
+      color: '#fde68a',
+    });
+  }
   return true;
 }
 
@@ -494,7 +503,7 @@ function killEnemy(w: World, e: Enemy, rng: Rng): void {
     if (cd.rate > 0 && cd.itemId in MATERIALS) {
       candidates.push({
         prob: cd.rate,
-        grant: () => tryAddMaterial(w, cd.itemId as MaterialId, 1, 'ดรอปเฉพาะตัว: '),
+        grant: () => tryAddMaterial(w, cd.itemId as MaterialId, 1, 'ดรอปเฉพาะตัว: ', e.id),
       });
     }
   }
@@ -510,21 +519,21 @@ function killEnemy(w: World, e: Enemy, rng: Rng): void {
   }
   if (e.isBoss) {
     candidates.push(
-      { prob: 0.20, grant: () => tryAddMaterial(w, 'mat_transfer_boss', 1, 'ได้รับ ') },
-      { prob: 0.18, grant: () => tryAddMaterial(w, craftId, 2, 'ได้รับ ') },
-      { prob: 0.12, grant: () => tryAddMaterial(w, 'mat_enhance', 2, 'ได้รับ ') },
-      { prob: 0.08, grant: () => tryAddMaterial(w, oreId, 1, 'ได้รับ ') },
-      { prob: rates?.bossProtection ?? 0.07, grant: () => tryAddMaterial(w, 'mat_protection', 1, 'ได้รับ ') },
+      { prob: 0.20, grant: () => tryAddMaterial(w, 'mat_transfer_boss', 1, 'ได้รับ ', e.id) },
+      { prob: 0.18, grant: () => tryAddMaterial(w, craftId, 2, 'ได้รับ ', e.id) },
+      { prob: 0.12, grant: () => tryAddMaterial(w, 'mat_enhance', 2, 'ได้รับ ', e.id) },
+      { prob: 0.08, grant: () => tryAddMaterial(w, oreId, 1, 'ได้รับ ', e.id) },
+      { prob: rates?.bossProtection ?? 0.07, grant: () => tryAddMaterial(w, 'mat_protection', 1, 'ได้รับ ', e.id) },
     );
   } else {
     candidates.push(
-      { prob: 0.18, grant: () => tryAddMaterial(w, craftId, 1, 'ได้รับ ') },
-      { prob: 0.12, grant: () => tryAddMaterial(w, 'mat_enhance', 1, 'ได้รับ ') },
+      { prob: 0.18, grant: () => tryAddMaterial(w, craftId, 1, 'ได้รับ ', e.id) },
+      { prob: 0.12, grant: () => tryAddMaterial(w, 'mat_enhance', 1, 'ได้รับ ', e.id) },
       {
         prob: redRate,
         grant: () => {
           w.hero.potions++;
-          emit(w, { t: 'toast', text: '+Red Potion', color: '#ff9aa8' });
+          emit(w, { t: 'drop', enemyId: e.id, text: '🧪 Red Potion', color: '#ff9aa8' });
           pushLog(w, '🧪 ดรอป Red Potion ×1', 'potion');
         },
       },
@@ -532,11 +541,11 @@ function killEnemy(w: World, e: Enemy, rng: Rng): void {
         prob: blueRate,
         grant: () => {
           w.hero.bluePotions++;
-          emit(w, { t: 'toast', text: '+Blue Potion', color: '#7fd8ff' });
+          emit(w, { t: 'drop', enemyId: e.id, text: '💧 Blue Potion', color: '#7fd8ff' });
           pushLog(w, '💧 ดรอป Blue Potion ×1', 'potion');
         },
       },
-      { prob: 0.05, grant: () => tryAddMaterial(w, oreId, 1, 'ได้รับ ') },
+      { prob: 0.05, grant: () => tryAddMaterial(w, oreId, 1, 'ได้รับ ', e.id) },
     );
   }
 

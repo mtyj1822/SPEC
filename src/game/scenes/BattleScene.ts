@@ -290,6 +290,30 @@ export class BattleScene extends Phaser.Scene {
       case 'toast':
         this.float(this.scale.width / 2, this.groundTop - 20, e.text, e.color, 15);
         break;
+      case 'drop': {
+        const p = this.enemyPos(e.enemyId);
+        const chestY = p.y + 10;
+        const chest = this.add.image(p.x, chestY, 'loot_chest').setOrigin(0.5, 1).setScale(S * 0.85).setDepth(35);
+        this.tweens.add({
+          targets: chest,
+          y: chestY - 8,
+          duration: 180,
+          yoyo: true,
+          ease: 'Quad.easeOut',
+          onComplete: () => {
+            this.tweens.add({
+              targets: chest,
+              alpha: 0,
+              duration: 900,
+              delay: 250,
+              ease: 'Cubic.easeIn',
+              onComplete: () => chest.destroy(),
+            });
+          },
+        });
+        this.float(p.x, chestY - 22, e.text, e.color, 13);
+        break;
+      }
       case 'levelup':
         this.cameras.main.flash(250, 255, 240, 150);
         break;

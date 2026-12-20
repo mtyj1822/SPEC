@@ -325,6 +325,16 @@ export function buildSpriteTextures(scene: Phaser.Scene): void {
     c.fillStyle = '#67e8f9'; c.fillRect(1, 0, 4, 6); c.fillRect(0, 1, 6, 4);
     c.fillStyle = '#ffffff'; c.fillRect(2, 2, 2, 2);
   });
+  spriteTexture(scene, 'loot_chest', [
+    '..kkkkkkkk..',
+    '.kggggggggk.',
+    'kggyyyyyyggk',
+    'kbbbbbbbbbbk',
+    'kbbbyyybbbbk',
+    'kbbbyyybbbbk',
+    'kddddddddddk',
+    '.kkkkkkkkkk.',
+  ], { k: '#29170b', g: '#b45309', y: '#facc15', b: '#92400e', d: '#78350f' });
 }
 
 export function buildBackgroundTextures(scene: Phaser.Scene): void {
