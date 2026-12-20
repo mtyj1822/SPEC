@@ -6,9 +6,25 @@ export interface ReleaseNote {
   checkItems: string[];
 }
 
-export const APP_VERSION = '0.1.14';
+export const APP_VERSION = '0.1.15';
 
 export const RELEASE_NOTES: ReleaseNote[] = [
+  {
+    version: '0.1.15',
+    date: '2026-12-20',
+    title: 'ระบบตัวละครซ้อนเลเยอร์ตามแม่แบบกลาง (Template v1) + ชุดภาพตัวอย่าง LPC',
+    changes: [
+      'สร้างคู่มือแม่แบบเลเยอร์ docs/CHARACTER_LAYER_SPEC.md (กริด 64×64 px, แผ่น 512×256 px, 8×4 เฟรม, ลำดับ zPos 10 เลเยอร์)',
+      'เพิ่มไฟล์ตั้งค่ากลาง src/data/characterLayers.ts และชุดไฟล์ตัวอย่าง LPC ใน public/assets/layers/ (14 ไฟล์: body, hair, boots, pants, armor, hat, wings bg/fg, shield, sword, bow, staff)',
+      'ปรับ BattleScene ให้ซ้อนเลเยอร์ทั้งหมดตรงพิกัดทุกเฟรมแบบ 100% พร้อมซ่อนผมอัตโนมัติเมื่อสวมหมวก และเปลี่ยนท่าโจมตีตามอาวุธ (slash / shoot / spellcast)',
+      'ในอนาคตหากต้องการเปลี่ยนสไตล์ภาพ เพียงวางไฟล์ PNG ใหม่ทับตามแม่แบบโดยไม่ต้องแก้โค้ด',
+    ],
+    checkItems: [
+      'ลองถอด/สวมใส่ หมวก (ผมจะซ่อนอัตโนมัติไม่ทะลุหมวก), ปีก (อยู่ทั้งหลังและหน้าตัว), เกราะ/กางเกง, โล่ และอาวุธ (ดาบ/ธนู/คทา)',
+      'สังเกตท่าเดิน ท่าฟัน (slash) ท่ายิงธนู (shoot) และท่าร่ายเวท (spellcast) ทุกชิ้นส่วนต้องขยับตรงกันระดับพิกเซล',
+      'เช็กป้ายเวอร์ชันในหน้า System → About ว่าเป็น v0.1.15',
+    ],
+  },
   {
     version: '0.1.14',
     date: '2026-12-20',
