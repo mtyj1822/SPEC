@@ -153,7 +153,7 @@ describe('floor quota & boss challenge', () => {
     expect(w.battle.floorKills).toBeGreaterThanOrEqual(1);
     const totalTrackedKills = Object.values(w.progress.monsterKills).reduce((sum, n) => sum + n, 0);
     expect(totalTrackedKills).toBeGreaterThanOrEqual(1);
-    expect(w.hero.zeny).toBeGreaterThan(0);
+    expect(w.battle.floorExp).toBeGreaterThan(0);
     for (let i = 0; i < 20; i++) step(w, 0.05, rng);
     expect(w.battle.enemies.length).toBe(BALANCE.maxOnField);
   });

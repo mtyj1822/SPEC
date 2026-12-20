@@ -2,9 +2,9 @@ import { BALANCE } from '../data/balance';
 import { deriveStats, expForNext, jobExpForNext, STAT_KEYS, type Derived, type ExtraDerivedBonuses, type StatKey, type Stats } from '../data/stats';
 import { ALL_SKILL_IDS, canUpgradeSkill, createDefaultSkillLevels, DEFAULT_EQUIPPED_SKILLS, getPassiveEffects, getSkillLevel, getSkillMult, getSkillResetCost, getUnlockedSkillsForLevel, isSkillId, SKILLS, SKILL_ORDER, type AnySkillId, type SkillId } from '../data/skills';
 import { rollRandomAffixes } from '../data/affixes';
-import { CRAFT_RECIPES, createEquipInstance, createEquippedGear, createSlotEnhanceLevels, EQUIPMENT, rollEquipmentDrop, sumEquipmentBonuses, type AttackType, type EquipInstance, type EquipSlot, type EquippedGear, type Rarity, type SlotEnhanceLevels } from '../data/equipment';
+import { CRAFT_RECIPES, createEquipInstance, createEquippedGear, createSlotEnhanceLevels, EQUIPMENT, sumEquipmentBonuses, type AttackType, type EquipInstance, type EquipSlot, type EquippedGear, type Rarity, type SlotEnhanceLevels } from '../data/equipment';
 import { getAffixTransferRule } from '../data/upgrade';
-import { createMaterials, MATERIAL_IDS, MATERIALS, rollMonsterMaterials, type MaterialBag, type MaterialId } from '../data/materials';
+import { createMaterials, getFloorOreTier, getFloorTier, MATERIAL_IDS, MATERIALS, type MatFamily, type MaterialBag, type MaterialId } from '../data/materials';
 import { ALL_MONSTER_KINDS, BOSSES, MONSTERS, scaleBoss, scaleMonster, type MonsterAttackType, type MonsterKind } from '../data/monsters';
 import { formatFloor, getFloorBossKind, getFloorQuota, pickFloorMonster } from '../data/floors';
 import { healAmount, rollHeroAttack, rollMonsterAttack, type Rng } from '../utils/combat';
@@ -462,64 +462,97 @@ function killEnemy(w: World, e: Enemy, rng: Rng): void {
       pushLog(w, `🔥 ตีครบ ${b.floorTotal} ตัวแล้ว! กดปุ่ม "ท้าทายบอส" เพื่อขึ้นชั้นถัดไป`, 'floor');
     }
   }
-  // รับรางวัลทันทีเมื่อกำจัดมอนแต่ละตัว
+  // รับรางวัล EXP / Job EXP 100% ทุกตัว
   w.progress.monsterKills[e.kind] = (w.progress.monsterKills[e.kind] ?? 0) + 1;
-  b.floorExp += e.exp; b.floorZeny += e.zeny;
-  w.hero.zeny += e.zeny;
+  b.floorExp += e.exp;
   emit(w, { t: 'kill', id: e.id });
-  pushLog(w, `${e.isBoss ? '👑' : '💀'} กำจัด ${e.name} +${e.exp} EXP, +${e.zeny} Zold`, e.isBoss ? 'reward' : 'kill');
   addExp(w, e.exp);
   addJobExp(w, Math.max(1, Math.round(e.exp * BALANCE.jobExpRatio)));
+
+  // คำนวณ Zold ตามความต่างเลเวล (ถ้าห่างจากเลเวลมอนสเตอร์มากๆ ลดลงแต่ไม่ถึง 0)
+  const monsterLevel = Math.max(1, w.progress.currentFloor);
+  const levelDiff = w.hero.level - monsterLevel;
+  const zenyMult = levelDiff <= 5 ? 1 : Math.max(0.1, 1 - (levelDiff - 5) * 0.05);
+  const zenyAmount = e.zeny > 0 ? Math.max(1, Math.round(e.zeny * zenyMult)) : 0;
+
   const sourceDef = e.isBoss ? BOSSES[e.kind] : MONSTERS[e.kind];
   const rates = sourceDef?.dropRates;
   const redRate = rates?.redPotion ?? BALANCE.potionDropRate;
   const blueRate = rates?.bluePotion ?? BALANCE.bluePotionDropRate;
-  if (rng() < redRate) {
-    w.hero.potions++;
-    emit(w, { t: 'toast', text: '+Red Potion', color: '#ff9aa8' });
-    pushLog(w, '🧪 ดรอป Red Potion ×1', 'potion');
-  }
-  if (rng() < blueRate) {
-    w.hero.bluePotions++;
-    emit(w, { t: 'toast', text: '+Blue Potion', color: '#7fd8ff' });
-    pushLog(w, '💧 ดรอป Blue Potion ×1', 'potion');
-  }
-  const equipRate = e.isBoss
-    ? (rates?.bossEquipment ?? BALANCE.bossEquipDropRate)
-    : (rates?.equipment ?? BALANCE.equipDropRate);
-  if (rng() < equipRate) {
-    const dropId = rollEquipmentDrop(Boolean(e.isBoss), rng);
-    const dropDef = EQUIPMENT[dropId];
-    if (getFreeBagSlots(w.hero) > 0) {
-      w.hero.inventory.push(createEquipInstance(dropId));
-      const color = dropDef.rarity === 'rare' ? '#ffd24c' : dropDef.rarity === 'uncommon' ? '#7fd8ff' : '#ffffff';
-      emit(w, { t: 'toast', text: `🎒 +${dropDef.name}`, color });
-      pushLog(w, `🎒 ดรอปอุปกรณ์: ${dropDef.name}`, 'reward');
-    } else {
-      pushLog(w, `⚠️ กระเป๋าเต็ม (${getUsedBagSlots(w.hero)}/${BALANCE.maxBagSlots}) พลาด ${dropDef.name}`, 'miss');
-    }
-  }
-  const matDrops = rollMonsterMaterials(w.progress.currentFloor, Boolean(e.isBoss), rng, rates, e.kind);
-  for (const [mid, qty] of Object.entries(matDrops) as [MaterialId, number][]) {
-    if (qty > 0) tryAddMaterial(w, mid, qty, 'ได้รับ ');
-  }
+  const floorTier = getFloorTier(w.progress.currentFloor);
+  const oreTier = getFloorOreTier(w.progress.currentFloor);
+  const famMatch = e.kind.match(/^tm_(wood|iron|sinew|gem|cloth|leather|feather)_t\d+$/)?.[1] as MatFamily | undefined;
+  const allFams: MatFamily[] = ['wood', 'iron', 'sinew', 'gem', 'cloth', 'leather', 'feather'];
+  const dropFam = famMatch ?? allFams[Math.floor(rng() * allFams.length) % allFams.length];
+  const craftId = `mat_${dropFam}_t${floorTier}` as MaterialId;
+  const oreId = (rng() < 0.5 ? `ore_ori_t${oreTier}` : `ore_eru_t${oreTier}`) as MaterialId;
+
+  // สุ่มดรอปอื่น ๆ นอกจาก EXP เพียง 1 อย่าง (มีโอกาสไม่ดรอปอะไรเลย)
   const customDrops = sourceDef?.customDrops ?? [];
+  const candidates: Array<{ prob: number; grant: () => void }> = [];
   for (const cd of customDrops) {
-    if (cd.rate > 0 && rng() < cd.rate) {
-      if (cd.itemId in EQUIPMENT && !EQUIPMENT[cd.itemId].disabled) {
-        const dropDef = EQUIPMENT[cd.itemId];
-        if (getFreeBagSlots(w.hero) > 0) {
-          w.hero.inventory.push(createEquipInstance(cd.itemId));
-          w.battle.pendingSave = true;
-          emit(w, { t: 'toast', text: `🎁 +${dropDef.name}`, color: '#ffd24c' });
-          pushLog(w, `🎁 ดรอปเฉพาะตัว: ${dropDef.name}`, 'reward');
-        } else {
-          pushLog(w, `⚠️ กระเป๋าเต็ม (${getUsedBagSlots(w.hero)}/${BALANCE.maxBagSlots}) พลาด ${dropDef.name}`, 'miss');
-        }
-      } else if (cd.itemId in MATERIALS) {
-        tryAddMaterial(w, cd.itemId as MaterialId, 1, 'ดรอปเฉพาะตัว: ');
-      }
+    if (cd.rate > 0 && cd.itemId in MATERIALS) {
+      candidates.push({
+        prob: cd.rate,
+        grant: () => tryAddMaterial(w, cd.itemId as MaterialId, 1, 'ดรอปเฉพาะตัว: '),
+      });
     }
+  }
+  if (zenyAmount > 0) {
+    candidates.push({
+      prob: e.isBoss ? 0.30 : 0.45,
+      grant: () => {
+        b.floorZeny += zenyAmount;
+        w.hero.zeny += zenyAmount;
+        pushLog(w, `${e.isBoss ? '👑' : '💀'} กำจัด ${e.name} +${e.exp} EXP, +${zenyAmount} Zold`, e.isBoss ? 'reward' : 'kill');
+      },
+    });
+  }
+  if (e.isBoss) {
+    candidates.push(
+      { prob: 0.20, grant: () => tryAddMaterial(w, 'mat_transfer_boss', 1, 'ได้รับ ') },
+      { prob: 0.18, grant: () => tryAddMaterial(w, craftId, 2, 'ได้รับ ') },
+      { prob: 0.12, grant: () => tryAddMaterial(w, 'mat_enhance', 2, 'ได้รับ ') },
+      { prob: 0.08, grant: () => tryAddMaterial(w, oreId, 1, 'ได้รับ ') },
+      { prob: rates?.bossProtection ?? 0.07, grant: () => tryAddMaterial(w, 'mat_protection', 1, 'ได้รับ ') },
+    );
+  } else {
+    candidates.push(
+      { prob: 0.18, grant: () => tryAddMaterial(w, craftId, 1, 'ได้รับ ') },
+      { prob: 0.12, grant: () => tryAddMaterial(w, 'mat_enhance', 1, 'ได้รับ ') },
+      {
+        prob: redRate,
+        grant: () => {
+          w.hero.potions++;
+          emit(w, { t: 'toast', text: '+Red Potion', color: '#ff9aa8' });
+          pushLog(w, '🧪 ดรอป Red Potion ×1', 'potion');
+        },
+      },
+      {
+        prob: blueRate,
+        grant: () => {
+          w.hero.bluePotions++;
+          emit(w, { t: 'toast', text: '+Blue Potion', color: '#7fd8ff' });
+          pushLog(w, '💧 ดรอป Blue Potion ×1', 'potion');
+        },
+      },
+      { prob: 0.05, grant: () => tryAddMaterial(w, oreId, 1, 'ได้รับ ') },
+    );
+  }
+
+  let acc = 0;
+  const roll = rng();
+  let dropped = false;
+  for (const c of candidates) {
+    acc += c.prob;
+    if (roll < acc) {
+      c.grant();
+      dropped = true;
+      break;
+    }
+  }
+  if (!dropped) {
+    pushLog(w, `${e.isBoss ? '👑' : '💀'} กำจัด ${e.name} +${e.exp} EXP`, e.isBoss ? 'reward' : 'kill');
   }
 }
 
