@@ -307,6 +307,12 @@ function scaleBaseBonuses(base: EquipBonuses, mult: number): EquipBonuses {
   return out;
 }
 
+const CUSTOM_CRAFT_NAMES: Record<string, string> = {
+  craft_weapon_light_t1: 'ธนูไม้ T1',
+  craft_weapon_light_t2: 'Akneewat T2',
+  craft_weapon_light_t3: 'Assaneewat T3',
+};
+
 export const CRAFT_RECIPE_LIST: CraftRecipe[] = EQUIP_TIERS.flatMap((tier) =>
   CRAFT_TEMPLATES.map((tpl) => {
     const pathLower = tpl.path.toLowerCase();
@@ -318,7 +324,7 @@ export const CRAFT_RECIPE_LIST: CraftRecipe[] = EQUIP_TIERS.flatMap((tier) =>
       resultItemId: id,
       slot: tpl.slot,
       path: tpl.path,
-      name: `${tpl.baseName} T${tier}`,
+      name: CUSTOM_CRAFT_NAMES[id] ?? `${tpl.baseName} T${tier}`,
       tier,
       requiredPrevItemId: prevId,
       requiredPrevCount: tier === 1 ? 0 : tier,

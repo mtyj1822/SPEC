@@ -65,6 +65,8 @@ export const LAYER_ASSETS: Record<string, string> = {
   lyr_shield_round: 'shield_round.png',
   lyr_weapon_sword: 'weapon_sword.png',
   lyr_weapon_bow: 'weapon_bow.png',
+  lyr_weapon_bow_fire: 'weapon_bow_fire.png',
+  lyr_weapon_bow_lightning: 'weapon_bow_lightning.png',
   lyr_weapon_staff: 'weapon_staff.png',
 };
 
@@ -77,6 +79,7 @@ export function resolveEquippedLayers(eq: EquippedGear): Record<LayerSlotId, str
   const isHeavyArmor = armorDef?.path === 'Heavy' || (armorDef?.tier ?? 0) >= 4;
   const isHeavyPants = pantsDef?.path === 'Heavy' || (pantsDef?.tier ?? 0) >= 4;
   const atkType = weaponDef?.attackType ?? 'melee';
+  const weaponTier = weaponDef?.tier ?? 1;
 
   return {
     wings_bg: eq.wing ? 'lyr_wings_bg' : null,
@@ -91,7 +94,11 @@ export function resolveEquippedLayers(eq: EquippedGear): Record<LayerSlotId, str
     offhand: eq.offhand ? 'lyr_shield_round' : null,
     weapon: eq.weapon
       ? atkType === 'ranged'
-        ? 'lyr_weapon_bow'
+        ? weaponTier === 2
+          ? 'lyr_weapon_bow_fire'
+          : weaponTier === 3
+            ? 'lyr_weapon_bow_lightning'
+            : 'lyr_weapon_bow'
         : atkType === 'magic'
           ? 'lyr_weapon_staff'
           : 'lyr_weapon_sword'

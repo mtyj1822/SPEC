@@ -6,9 +6,23 @@ export interface ReleaseNote {
   checkItems: string[];
 }
 
-export const APP_VERSION = '0.1.17';
+export const APP_VERSION = '0.1.18';
 
 export const RELEASE_NOTES: ReleaseNote[] = [
+  {
+    version: '0.1.18',
+    date: '2026-12-21',
+    title: 'ผูกสไปรต์ธนู T1–T3 (ธนูไม้, Akneewat, Assaneewat)',
+    changes: [
+      'เพิ่มเลเยอร์ lyr_weapon_bow_fire (weapon_bow_fire.png) และ lyr_weapon_bow_lightning (weapon_bow_lightning.png) ใน src/data/characterLayers.ts',
+      'ปรับ resolveEquippedLayers ให้เลือกภาพธนูตาม Tier อัตโนมัติ (T1 = weapon_bow.png, T2 = weapon_bow_fire.png, T3 = weapon_bow_lightning.png) ทั้งในฉากต่อสู้และกล่องพรีวิวตัวละคร',
+      'ตั้งชื่ออาวุธคราฟต์สายธนู T1–T3 เป็น "ธนูไม้ T1", "Akneewat T2" และ "Assaneewat T3" ใน src/data/equipment.ts',
+    ],
+    checkItems: [
+      'ลองสวมใส่ธนูคราฟต์ T1 (ธนูไม้), T2 (Akneewat), T3 (Assaneewat) แล้วเช็กทั้งในกล่องหน้าตรงและในฉากต่อสู้',
+      'เช็กป้ายเวอร์ชันในหน้า System → About ว่าเป็น v0.1.18',
+    ],
+  },
   {
     version: '0.1.17',
     date: '2026-12-21',
