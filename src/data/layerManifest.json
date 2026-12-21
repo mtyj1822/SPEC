@@ -1,5 +1,14 @@
 {
+  "lyr_offhand_light_t1": "offhand_light_t1.png",
   "lyr_weapon_bow_t1": "weapon_bow_t1.png",
+  "lyr_weapon_bow_t10": "weapon_bow_t10.png",
   "lyr_weapon_bow_t2": "weapon_bow_t2.png",
-  "lyr_weapon_bow_t3": "weapon_bow_t3.png"
+  "lyr_weapon_bow_t3": "weapon_bow_t3.png",
+  "lyr_weapon_bow_t4": "weapon_bow_t4.png",
+  "lyr_weapon_bow_t4_png": "weapon_bow_t4_png.png",
+  "lyr_weapon_bow_t5": "weapon_bow_t5.png",
+  "lyr_weapon_bow_t6": "weapon_bow_t6.png",
+  "lyr_weapon_bow_t7": "weapon_bow_t7.png",
+  "lyr_weapon_bow_t8": "weapon_bow_t8.png",
+  "lyr_weapon_bow_t9": "weapon_bow_t9.png"
 }
