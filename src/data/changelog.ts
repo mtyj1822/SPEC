@@ -6,9 +6,24 @@ export interface ReleaseNote {
   checkItems: string[];
 }
 
-export const APP_VERSION = '0.1.21';
+export const APP_VERSION = '0.1.22';
 
 export const RELEASE_NOTES: ReleaseNote[] = [
+  {
+    version: '0.1.22',
+    date: '2026-12-21',
+    title: 'แสดงรูปอุปกรณ์จริงแทน Emoji ในกระเป๋า คราฟต์ และช่างตีเหล็ก',
+    changes: [
+      'เพิ่มคอมโพเนนต์ ItemIcon (src/components/ItemIcon.tsx) ที่ดึงภาพอุปกรณ์จริงจากสไปรต์ชีตใน public/assets/layers/ พร้อมกรอบครอบ (crop) เฉพาะแต่ละช่องให้เห็นชัดคมแบบพิกเซล',
+      'เชื่อมต่อ ItemIcon แทน emoji ในหน้าสวมใส่/กระเป๋า/รายละเอียดไอเทม (BagPanel), หน้าคราฟต์ (CraftingModal) และหน้าตีบวก/ย้าย Affix (BlacksmithModal)',
+      'เครื่องประดับ (accessory) และคทาชุดเริ่มต้น (ไฟล์ภาพขนาดเล็กมาก) จะ fallback แสดงเป็น emoji เดิมโดยอัตโนมัติ',
+    ],
+    checkItems: [
+      'เปิดแท็บกระเป๋า → ตรวจช่องสวมใส่, ตารางกระเป๋า และหน้าต่างรายละเอียดไอเทม ต้องเห็นรูปอุปกรณ์จริงแทน emoji (เช่น ธนู T1/T2/T3 แสดงคนละรูปชัดเจน)',
+      'เปิดหน้าคราฟต์และช่างตีเหล็ก ตรวจว่าแสดงรูปอุปกรณ์จริงตรงรายการ',
+      'เช็กป้ายเวอร์ชันในหน้า System → About ว่าเป็น v0.1.22',
+    ],
+  },
   {
     version: '0.1.21',
     date: '2026-12-21',

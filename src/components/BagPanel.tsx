@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useGame } from '../store/gameStore';
 import { CharacterPreview } from './CharacterPreview';
+import { ItemIcon } from './ItemIcon';
 import { BALANCE } from '../data/balance';
 import { AFFIX_DEFS } from '../data/affixes';
 import {
@@ -368,14 +369,17 @@ export function BagPanel() {
           onClick={(e) => e.stopPropagation()}
         >
           <div className="ro-title flex items-center justify-between py-1.5">
-            <span className="truncate">
-              {def.icon} {def.name}
-              {(inst.enhanceLevel > 0 || inst.refineLevel > 0) && (
-                <span className="ml-1 text-amber-200">
-                  {inst.enhanceLevel > 0 ? `E+${inst.enhanceLevel}` : ''}
-                  {inst.refineLevel > 0 ? ` R+${inst.refineLevel}` : ''}
-                </span>
-              )}
+            <span className="flex min-w-0 items-center gap-1.5 truncate">
+              <ItemIcon itemId={def.id} size={20} />
+              <span className="truncate">
+                {def.name}
+                {(inst.enhanceLevel > 0 || inst.refineLevel > 0) && (
+                  <span className="ml-1 text-amber-200">
+                    {inst.enhanceLevel > 0 ? `E+${inst.enhanceLevel}` : ''}
+                    {inst.refineLevel > 0 ? ` R+${inst.refineLevel}` : ''}
+                  </span>
+                )}
+              </span>
             </span>
             <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${rarity.badgeClass}`}>
               {rarity.label}
@@ -599,7 +603,9 @@ export function BagPanel() {
                     E+{slotEnh}
                   </span>
                 )}
-                <div className="text-base leading-none">{def ? def.icon : slotMeta.icon}</div>
+                <div className="flex h-6 items-center justify-center leading-none">
+                  {def ? <ItemIcon itemId={def.id} size={24} /> : <span className="text-base">{slotMeta.icon}</span>}
+                </div>
                 <div className="mt-1 w-full truncate text-[10px] font-bold text-slate-100">
                   {def ? def.name : slotMeta.label}
                 </div>
@@ -678,7 +684,7 @@ export function BagPanel() {
                       E+{inst.enhanceLevel}
                     </span>
                   )}
-                  <span className="text-sm leading-none">{def.icon}</span>
+                  <ItemIcon itemId={def.id} size={22} />
                   <span className="mt-0.5 w-full truncate text-[9px] font-semibold text-slate-100">{def.name}</span>
                 </button>
               );

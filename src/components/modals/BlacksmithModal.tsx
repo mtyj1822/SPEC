@@ -5,6 +5,7 @@ import { BONUS_LABELS, EQUIP_SLOTS, EQUIPMENT, SLOT_INFO, type EquipBonuses, typ
 import { MATERIALS } from '../../data/materials';
 import { getAffixTransferRule } from '../../data/upgrade';
 import { getRefinePreview, getSlotEnhancePreview } from '../../utils/upgradeEngine';
+import { ItemIcon } from '../ItemIcon';
 
 type Tab = 'enhance' | 'refine' | 'transfer';
 
@@ -297,7 +298,7 @@ export function BlacksmithModal() {
                           }`}
                         >
                           <div className="flex items-center gap-1 text-[11px] font-bold text-slate-100">
-                            <span>{def.icon}</span>
+                            <ItemIcon itemId={def.id} size={18} />
                             <span className="max-w-[92px] truncate">{def.name}</span>
                           </div>
                           <div className="flex items-center justify-between gap-1 text-[9px] text-slate-400">
@@ -448,7 +449,10 @@ export function BlacksmithModal() {
                             tEntry?.index === x.index ? 'border-amber-400 bg-amber-950/60' : 'border-slate-600 bg-slate-800/75'
                           }`}
                         >
-                          <div className="text-[11px] font-bold text-slate-100">{x.def.icon} {x.def.name}</div>
+                          <div className="flex items-center gap-1 text-[11px] font-bold text-slate-100">
+                            <ItemIcon itemId={x.def.id} size={18} />
+                            <span className="truncate">{x.def.name}</span>
+                          </div>
                           <div className="text-[9px] text-sky-300">T{x.def.tier} · R+{x.inst.refineLevel}</div>
                         </button>
                       ))}
@@ -471,7 +475,10 @@ export function BlacksmithModal() {
                               dEntry?.index === x.index ? 'border-teal-400 bg-teal-950/60' : 'border-slate-600 bg-slate-800/75'
                             }`}
                           >
-                            <div className="text-[11px] font-bold text-slate-100">{x.def.icon} {x.def.name}</div>
+                            <div className="flex items-center gap-1 text-[11px] font-bold text-slate-100">
+                            <ItemIcon itemId={x.def.id} size={18} />
+                            <span className="truncate">{x.def.name}</span>
+                          </div>
                             <div className="text-[9px] text-teal-300">Affix {x.inst.affixes?.length ?? 0} แถว</div>
                           </button>
                         ))}

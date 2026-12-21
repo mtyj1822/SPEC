@@ -3,6 +3,7 @@ import { useGame } from '../../store/gameStore';
 import { AFFIX_DEFS, type EquipTier } from '../../data/affixes';
 import { CRAFT_RECIPE_LIST, EQUIP_SLOTS, EQUIPMENT, SLOT_INFO, type EquipInstance, type EquipSlot } from '../../data/equipment';
 import { MATERIALS } from '../../data/materials';
+import { ItemIcon } from '../ItemIcon';
 
 const TIERS: EquipTier[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
@@ -98,9 +99,10 @@ export function CraftingModal() {
                 <div key={r.recipeId} className="ro-inset space-y-1.5 p-2">
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-[11px] font-bold text-slate-100">
-                        {def?.icon} {r.name}{' '}
-                        <span className="rounded bg-sky-900/80 px-1 text-[9px] text-sky-200">{r.path}</span>
+                      <div className="flex items-center gap-1.5 truncate text-[11px] font-bold text-slate-100">
+                        {def && <ItemIcon itemId={def.id} size={22} />}
+                        <span className="truncate">{r.name}</span>
+                        <span className="shrink-0 rounded bg-sky-900/80 px-1 text-[9px] text-sky-200">{r.path}</span>
                       </div>
                       <div className="text-[10px] text-slate-400">
                         Base ×{r.baseMult} · {r.refineRule} · สุ่ม 3 Affix
