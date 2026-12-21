@@ -47,7 +47,7 @@ Phaser จะตัดแผ่นภาพเป็นเฟรม `0` ถึ�
 | 7 | `hat` | 100 | `hat_helm.png` | สวมใส่ `hat` |
 | 8 | `wings_fg` | 105 | `wings_fg.png` | สวมใส่ `wing` (ส่วนปีกด้านหน้า) |
 | 9 | `offhand` | 110 | `shield_round.png` | สวมใส่ `offhand` |
-| 10 | `weapon` | 140 | `weapon_sword.png` / `weapon_bow.png` / `weapon_staff.png` | สวมใส่ `weapon` |
+| 10 | `weapon` | 140 | `weapon_sword.png` / `weapon_bow_t1.png`–`t3.png` / `weapon_staff.png` | สวมใส่ `weapon` |
 
 *(ไฟล์การแมปทั้งหมดกำหนดไว้ที่เดียวใน `src/data/characterLayers.ts`)*
 
@@ -74,5 +74,5 @@ Phaser จะตัดแผ่นภาพเป็นเฟรม `0` ถึ�
 ชุดภาพตัวอย่างใน `public/assets/layers/` นำมาจาก **Universal LPC Spritesheet Character Generator** (`https://github.com/LiberatedPixelCup/Universal-LPC-Spritesheet-Character-Generator`)  
 - สัญญาอนุญาตหลัก: **CC-BY-SA 3.0 / OGA-BY 3.0 / GPL 3.0** (โปรดตรวจสอบเครดิตผู้วาดแต่ละชิ้นใน `CREDITS.csv` ของ repo ต้นทางก่อนเผยแพร่เชิงพาณิชย์ และแสดงเครดิตผู้วาดในเมนู About/Credits ของเกม)
 
-### รายการไฟล์ตัวอย่างที่มีอยู่ใน `public/assets/layers/` (14 ไฟล์)
-`body.png`, `hair.png`, `boots.png`, `pants_cloth.png`, `pants_plate.png`, `armor_leather.png`, `armor_plate.png`, `hat_helm.png`, `wings_bg.png`, `wings_fg.png`, `shield_round.png`, `weapon_sword.png`, `weapon_bow.png`, `weapon_staff.png`
+### รายการไฟล์ตัวอย่างที่มีอยู่ใน `public/assets/layers/` (16 ไฟล์)
+`body.png`, `hair.png`, `boots.png`, `pants_cloth.png`, `pants_plate.png`, `armor_leather.png`, `armor_plate.png`, `hat_helm.png`, `wings_bg.png`, `wings_fg.png`, `shield_round.png`, `weapon_sword.png`, `weapon_bow_t1.png`, `weapon_bow_t2.png`, `weapon_bow_t3.png`, `weapon_staff.png`

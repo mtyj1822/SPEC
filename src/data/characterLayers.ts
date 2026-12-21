@@ -64,9 +64,9 @@ export const LAYER_ASSETS: Record<string, string> = {
   lyr_wings_fg: 'wings_fg.png',
   lyr_shield_round: 'shield_round.png',
   lyr_weapon_sword: 'weapon_sword.png',
-  lyr_weapon_bow: 'weapon_bow.png',
-  lyr_weapon_bow_fire: 'weapon_bow_fire.png',
-  lyr_weapon_bow_lightning: 'weapon_bow_lightning.png',
+  lyr_weapon_bow_t1: 'weapon_bow_t1.png',
+  lyr_weapon_bow_t2: 'weapon_bow_t2.png',
+  lyr_weapon_bow_t3: 'weapon_bow_t3.png',
   lyr_weapon_staff: 'weapon_staff.png',
 };
 
@@ -95,10 +95,10 @@ export function resolveEquippedLayers(eq: EquippedGear): Record<LayerSlotId, str
     weapon: eq.weapon
       ? atkType === 'ranged'
         ? weaponTier === 2
-          ? 'lyr_weapon_bow_fire'
+          ? 'lyr_weapon_bow_t2'
           : weaponTier === 3
-            ? 'lyr_weapon_bow_lightning'
-            : 'lyr_weapon_bow'
+            ? 'lyr_weapon_bow_t3'
+            : 'lyr_weapon_bow_t1'
         : atkType === 'magic'
           ? 'lyr_weapon_staff'
           : 'lyr_weapon_sword'

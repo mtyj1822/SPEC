@@ -6,9 +6,23 @@ export interface ReleaseNote {
   checkItems: string[];
 }
 
-export const APP_VERSION = '0.1.18';
+export const APP_VERSION = '0.1.19';
 
 export const RELEASE_NOTES: ReleaseNote[] = [
+  {
+    version: '0.1.19',
+    date: '2026-12-21',
+    title: 'ปรับชื่อไฟล์สไปรต์ธนูเป็นมาตรฐาน Tier (weapon_bow_t1–t3)',
+    changes: [
+      'เปลี่ยนชื่อไฟล์ใน public/assets/layers/: weapon_bow.png → weapon_bow_t1.png, weapon_bow_fire.png → weapon_bow_t2.png, weapon_bow_lightning.png → weapon_bow_t3.png',
+      'อัปเดตคีย์เลเยอร์ใน src/data/characterLayers.ts เป็น lyr_weapon_bow_t1 / lyr_weapon_bow_t2 / lyr_weapon_bow_t3',
+      'อัปเดตชื่อไฟล์เริ่มต้นใน src/admin/SpriteToolTab.tsx และรายการไฟล์ใน docs/CHARACTER_LAYER_SPEC.md',
+    ],
+    checkItems: [
+      'ลองสวมใส่ธนู T1, T2, T3 ในกระเป๋าและฉากต่อสู้ ต้องโหลดภาพ weapon_bow_t1–t3.png ถูกต้องไม่ขึ้นรูปแตก',
+      'เช็กป้ายเวอร์ชันในหน้า System → About ว่าเป็น v0.1.19',
+    ],
+  },
   {
     version: '0.1.18',
     date: '2026-12-21',
