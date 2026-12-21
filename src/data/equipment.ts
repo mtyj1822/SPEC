@@ -1,6 +1,7 @@
 import type { Rng } from '../utils/combat';
 import { affixesToBonuses, type AffixRoll, type EquipTier } from './affixes';
 import type { MatFamily, TieredMatId } from './materials';
+import customItemNames from './customItemNames.json';
 
 export const EQUIP_SLOTS = ['weapon', 'armor', 'offhand', 'accessory', 'wing', 'hat', 'pants'] as const;
 export type EquipSlot = (typeof EQUIP_SLOTS)[number];
@@ -307,11 +308,7 @@ function scaleBaseBonuses(base: EquipBonuses, mult: number): EquipBonuses {
   return out;
 }
 
-const CUSTOM_CRAFT_NAMES: Record<string, string> = {
-  craft_weapon_light_t1: 'ธนูไม้ T1',
-  craft_weapon_light_t2: 'Akneewat T2',
-  craft_weapon_light_t3: 'Assaneewat T3',
-};
+const CUSTOM_CRAFT_NAMES: Record<string, string> = customItemNames as Record<string, string>;
 
 export const CRAFT_RECIPE_LIST: CraftRecipe[] = EQUIP_TIERS.flatMap((tier) =>
   CRAFT_TEMPLATES.map((tpl) => {

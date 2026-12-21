@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { buildLayerFilename, type VisualEquipSlot } from '../data/characterLayers';
+import type { EquipPath } from '../data/equipment';
 import { LAYER_TEMPLATE } from '../data/characterLayers';
 
 const PREVIEW_POSES = [
@@ -26,6 +28,11 @@ export function SpriteToolTab({ onNotify }: { onNotify: (msg: string) => void })
   const [removeWhiteBg, setRemoveWhiteBg] = useState(false);
   const [whiteThreshold, setWhiteThreshold] = useState(240);
   const [outFilename, setOutFilename] = useState('weapon_bow_t2.png');
+  const [nameSlot, setNameSlot] = useState<VisualEquipSlot>('weapon');
+  const [namePath, setNamePath] = useState<EquipPath>('Light');
+  const [nameTier, setNameTier] = useState<number>(2);
+  const [nameWingPart, setNameWingPart] = useState<'bg' | 'fg'>('bg');
+  const [customItemName, setCustomItemName] = useState('');
   const [poseFrame, setPoseFrame] = useState<number>(26);
   const [saving, setSaving] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -99,17 +106,34 @@ export function SpriteToolTab({ onNotify }: { onNotify: (msg: string) => void })
       return;
     }
     setSaving(true);
+    const customItemId = `craft_${nameSlot}_${namePath.toLowerCase()}_t${nameTier}`;
     try {
       const res = await fetch('/__admin/save-layer', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ filename: safeName, dataUrl: outDataUrl }),
+        body: JSON.stringify({
+          filename: safeName,
+          dataUrl: outDataUrl,
+          customItemId,
+          customItemName: customItemName.trim(),
+        }),
       });
-      const json = (await res.json()) as { ok?: boolean; path?: string; error?: string };
+      const json = (await res.json()) as {
+        ok?: boolean;
+        path?: string;
+        layerKey?: string;
+        manifestUpdated?: boolean;
+        nameUpdated?: boolean;
+        error?: string;
+      };
       if (!res.ok || !json.ok) {
         onNotify(`บันทึกไม่สำเร็จ: ${json.error ?? `HTTP ${res.status}`}`);
       } else {
-        onNotify(`บันทึกแล้ว: ${json.path}`);
+        const extras = [
+          json.manifestUpdated ? `ลงทะเบียน ${json.layerKey} ใน layerManifest.json` : null,
+          json.nameUpdated ? `ตั้งชื่อ ${customItemId} = "${customItemName.trim()}"` : null,
+        ].filter(Boolean);
+        onNotify(`บันทึกแล้ว: ${json.path}${extras.length ? ` · ${extras.join(' · ')}` : ''}`);
       }
     } catch {
       onNotify('ต้องเปิดผ่าน start-admin.bat เพื่อบันทึกลงโฟลเดอร์โปรเจกต์โดยตรง');
@@ -198,31 +222,123 @@ export function SpriteToolTab({ onNotify }: { onNotify: (msg: string) => void })
               />
             </div>
 
-            <div className="flex flex-wrap items-end gap-2">
-              <label className="min-w-[180px] flex-1 space-y-1 text-xs">
-                <span className="text-slate-400">ชื่อไฟล์ที่จะบันทึกใน `public/assets/layers/`</span>
+            <div className="space-y-2 rounded border border-slate-800 bg-slate-950/60 p-3">
+              <div className="flex flex-wrap items-end gap-2 text-xs">
+                <label className="space-y-1">
+                  <span className="block text-[11px] text-slate-400">ช่อง (Slot)</span>
+                  <select
+                    value={nameSlot}
+                    onChange={(e) => {
+                      const s = e.target.value as VisualEquipSlot;
+                      setNameSlot(s);
+                      setOutFilename(buildLayerFilename(s, namePath, nameTier, nameWingPart));
+                    }}
+                    className="rounded border border-slate-700 bg-slate-900 px-2 py-1 text-slate-100"
+                  >
+                    <option value="weapon">weapon (อาวุธ)</option>
+                    <option value="armor">armor (เกราะ)</option>
+                    <option value="pants">pants (กางเกง)</option>
+                    <option value="hat">hat (หมวก)</option>
+                    <option value="offhand">offhand (ของรอง)</option>
+                    <option value="wing">wing (ปีก)</option>
+                  </select>
+                </label>
+                <label className="space-y-1">
+                  <span className="block text-[11px] text-slate-400">สาย (Path)</span>
+                  <select
+                    value={namePath}
+                    onChange={(e) => {
+                      const p = e.target.value as EquipPath;
+                      setNamePath(p);
+                      setOutFilename(buildLayerFilename(nameSlot, p, nameTier, nameWingPart));
+                    }}
+                    className="rounded border border-slate-700 bg-slate-900 px-2 py-1 text-slate-100"
+                  >
+                    <option value="Heavy">Heavy (ดาบ/เหล็ก)</option>
+                    <option value="Light">Light (ธนู/หนัง)</option>
+                    <option value="Robe">Robe (คทา/ผ้า)</option>
+                  </select>
+                </label>
+                <label className="space-y-1">
+                  <span className="block text-[11px] text-slate-400">Tier</span>
+                  <select
+                    value={nameTier}
+                    onChange={(e) => {
+                      const t = Number(e.target.value);
+                      setNameTier(t);
+                      setOutFilename(buildLayerFilename(nameSlot, namePath, t, nameWingPart));
+                    }}
+                    className="rounded border border-slate-700 bg-slate-900 px-2 py-1 text-slate-100"
+                  >
+                    {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((t) => (
+                      <option key={t} value={t}>
+                        T{t}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {nameSlot === 'wing' && (
+                  <label className="space-y-1">
+                    <span className="block text-[11px] text-slate-400">เลเยอร์ปีก</span>
+                    <select
+                      value={nameWingPart}
+                      onChange={(e) => {
+                        const wp = e.target.value as 'bg' | 'fg';
+                        setNameWingPart(wp);
+                        setOutFilename(buildLayerFilename(nameSlot, namePath, nameTier, wp));
+                      }}
+                      className="rounded border border-slate-700 bg-slate-900 px-2 py-1 text-slate-100"
+                    >
+                      <option value="bg">bg (หลังตัว)</option>
+                      <option value="fg">fg (หน้าตัว)</option>
+                    </select>
+                  </label>
+                )}
+              </div>
+
+              <label className="block space-y-1 text-xs">
+                <span className="text-[11px] text-slate-400">
+                  ชื่อไอเทมเฉพาะในเกม (ไม่บังคับ · ID:{' '}
+                  <span className="font-mono text-amber-300">
+                    {`craft_${nameSlot}_${namePath.toLowerCase()}_t${nameTier}`}
+                  </span>
+                  )
+                </span>
                 <input
                   type="text"
-                  value={outFilename}
-                  onChange={(e) => setOutFilename(e.target.value)}
-                  className="w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 font-mono text-slate-100"
+                  value={customItemName}
+                  onChange={(e) => setCustomItemName(e.target.value)}
+                  placeholder="เว้นว่างไว้หากไม่เปลี่ยนชื่อ (เช่น Akneewat T2)"
+                  className="w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-slate-100 placeholder:text-slate-600"
                 />
               </label>
-              <button
-                type="button"
-                onClick={handleDownload}
-                className="rounded border border-sky-700 bg-sky-900/60 px-3 py-1.5 text-xs font-bold text-sky-200 hover:bg-sky-800"
-              >
-                ⬇️ ดาวน์โหลด PNG
-              </button>
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => void handleSaveToLayers()}
-                className="rounded bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-500 disabled:opacity-50"
-              >
-                {saving ? 'กำลังบันทึก...' : '💾 บันทึกเข้าโฟลเดอร์เกม'}
-              </button>
+
+              <div className="flex flex-wrap items-end gap-2">
+                <label className="min-w-[180px] flex-1 space-y-1 text-xs">
+                  <span className="text-slate-400">ชื่อไฟล์ที่จะบันทึกใน `public/assets/layers/`</span>
+                  <input
+                    type="text"
+                    value={outFilename}
+                    onChange={(e) => setOutFilename(e.target.value)}
+                    className="w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 font-mono text-slate-100"
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={handleDownload}
+                  className="rounded border border-sky-700 bg-sky-900/60 px-3 py-1.5 text-xs font-bold text-sky-200 hover:bg-sky-800"
+                >
+                  ⬇️ ดาวน์โหลด PNG
+                </button>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => void handleSaveToLayers()}
+                  className="rounded bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-500 disabled:opacity-50"
+                >
+                  {saving ? 'กำลังบันทึก...' : '💾 บันทึกเข้าโฟลเดอร์เกม'}
+                </button>
+              </div>
             </div>
           </div>
         )}

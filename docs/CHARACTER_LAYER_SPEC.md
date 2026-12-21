@@ -51,6 +51,19 @@ Phaser จะตัดแผ่นภาพเป็นเฟรม `0` ถึ�
 
 *(ไฟล์การแมปทั้งหมดกำหนดไว้ที่เดียวใน `src/data/characterLayers.ts`)*
 
+### มาตรฐานการตั้งชื่อไฟล์สำหรับอุปกรณ์ทุกช่อง (Tiered Naming + Fallback)
+ลงทะเบียนใน `LAYER_ASSETS` เฉพาะไฟล์ที่มีอยู่จริงเท่านั้น (เพื่อไม่ให้เกิด 404) หาก Tier ไหนยังไม่มีไฟล์ ระบบจะถอยกลับไปใช้ Tier สูงสุดที่มีอยู่ ≤ Tier นั้น หรือใช้ไฟล์ฐานเดิมโดยอัตโนมัติ
+
+| ช่อง (`slot`) | รูปแบบชื่อไฟล์ |
+| :--- | :--- |
+| `weapon` | `weapon_sword_t{n}.png` (Heavy), `weapon_bow_t{n}.png` (Light), `weapon_staff_t{n}.png` (Robe) |
+| `armor` | `armor_{heavy\|light\|robe}_t{n}.png` |
+| `pants` | `pants_{heavy\|light\|robe}_t{n}.png` |
+| `hat` | `hat_{heavy\|light\|robe}_t{n}.png` |
+| `offhand` | `offhand_{heavy\|light\|robe}_t{n}.png` |
+| `wing` | `wing_{heavy\|light\|robe}_t{n}_bg.png` และ `_fg.png` |
+| `accessory` | ไม่แสดงบนตัวละคร |
+
 ---
 
 ## 4. วิธีเปลี่ยนเป็นชุดภาพใหม่ในอนาคต (ไม่ต้องแก้โค้ดเกม)

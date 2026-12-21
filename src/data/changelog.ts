@@ -6,9 +6,39 @@ export interface ReleaseNote {
   checkItems: string[];
 }
 
-export const APP_VERSION = '0.1.19';
+export const APP_VERSION = '0.1.21';
 
 export const RELEASE_NOTES: ReleaseNote[] = [
+  {
+    version: '0.1.21',
+    date: '2026-12-21',
+    title: 'บันทึกสไปรต์ + ลงทะเบียน + ตั้งชื่อไอเทมอัตโนมัติในคลิกเดียว',
+    changes: [
+      'แยกไฟล์ตั้งค่าเป็น src/data/layerManifest.json และ src/data/customItemNames.json เพื่อให้เกมโหลดอัตโนมัติโดยไม่ต้องแก้โค้ด .ts',
+      'อัปเกรด /__admin/save-layer ใน admin-disk-plugin.mjs ให้บันทึกไฟล์ PNG, อัปเดต layerManifest.json และอัปเดต customItemNames.json ในคำสั่งเดียว',
+      'เพิ่มช่อง "ชื่อไอเทมเฉพาะในเกม (ไม่บังคับ)" ในแท็บแปลงสไปรต์ของ Admin (src/admin/SpriteToolTab.tsx)',
+    ],
+    checkItems: [
+      'เปิด start-admin.bat → แท็บแปลงสไปรต์ → ลองเลือก Slot/Path/Tier + ใส่ชื่อไอเทมเฉพาะแล้วกด "บันทึกเข้าโฟลเดอร์เกม"',
+      'เช็กว่าชื่อไฟล์ใหม่ถูกเพิ่มใน src/data/layerManifest.json และชื่อไอเทมถูกเพิ่มใน src/data/customItemNames.json อัตโนมัติ',
+      'เช็กป้ายเวอร์ชันในหน้า System → About ว่าเป็น v0.1.21',
+    ],
+  },
+  {
+    version: '0.1.20',
+    date: '2026-12-21',
+    title: 'วางโครงสร้างชื่อไฟล์และ Fallback เลเยอร์ครบทุกช่องอุปกรณ์',
+    changes: [
+      'เพิ่มฟังก์ชัน buildLayerFilename และ pickTieredLayerKey ใน src/data/characterLayers.ts รองรับอาวุธ/เกราะ/กางเกง/หมวก/ของรอง/ปีก ครบทุกสายและ Tier พร้อมถอยกลับไปใช้สไปรต์ Tier สูงสุดที่มีอยู่หรือไฟล์ฐานเดิมโดยไม่เกิด 404',
+      'เพิ่มตัวช่วยเลือก Slot / Path / Tier (และเลเยอร์ปีก bg/fg) ในแท็บแปลงสไปรต์ของ Admin (src/admin/SpriteToolTab.tsx) เพื่อสร้างชื่อไฟล์มาตรฐานอัตโนมัติ',
+      'เพิ่มเอกสารมาตรฐานชื่อไฟล์ใน docs/CHARACTER_LAYER_SPEC.md และเพิ่มชุดเทสต์ src/data/characterLayers.test.ts',
+    ],
+    checkItems: [
+      'เปิดแท็บ "แปลงสไปรต์ (512×256)" ใน Admin ลองเปลี่ยน Slot / Path / Tier แล้วเช็กว่าชื่อไฟล์อัปเดตตามมาตรฐาน',
+      'ลองใส่ธนู T4+ (ที่ยังไม่มีรูปเฉพาะ) ระบบต้องถอยกลับไปแสดงภาพธนู T3 โดยไม่เกิด 404',
+      'เช็กป้ายเวอร์ชันในหน้า System → About ว่าเป็น v0.1.20',
+    ],
+  },
   {
     version: '0.1.19',
     date: '2026-12-21',
