@@ -6,9 +6,22 @@ export interface ReleaseNote {
   checkItems: string[];
 }
 
-export const APP_VERSION = '0.1.22';
+export const APP_VERSION = '0.1.23';
 
 export const RELEASE_NOTES: ReleaseNote[] = [
+  {
+    version: '0.1.23',
+    date: '2026-12-21',
+    title: 'ย่อขนาดและจัดตำแหน่งซองธนู (offhand_light_t1.png) ให้พอดีตัวละคร',
+    changes: [
+      'ย่อขนาดซองธนูใน public/assets/layers/offhand_light_t1.png จากสูง ~50px (ใหญ่กว่าตัวละคร) เหลือ ~24px (0.48×) แบบพิกเซลคมชัด (Nearest Neighbor)',
+      'จัดตำแหน่งให้อยู่ข้างหลัง/สะโพกตัวละคร (y ≈ 27–51) แทนการบังกลางลำตัวและหัว',
+    ],
+    checkItems: [
+      'รีเฟรชหน้าเกม (Ctrl+F5 เพื่อล้างแคชรูป) แล้วเช็กขนาดซองธนูบนตัวละครทั้งในฉากต่อสู้และกล่องพรีวิวหน้าตรง',
+      'เช็กป้ายเวอร์ชันในหน้า System → About ว่าเป็น v0.1.23',
+    ],
+  },
   {
     version: '0.1.22',
     date: '2026-12-21',

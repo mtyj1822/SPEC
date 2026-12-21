@@ -46,9 +46,9 @@ describe('characterLayers', () => {
     expect(resolveEquippedLayers({ ...makeEmptyGear(), weapon: inst('craft_weapon_light_t3') }).weapon).toBe(
       'lyr_weapon_bow_t3',
     );
-    // T5 bow does not have its own PNG yet -> falls back to T3 bow instead of T1
+    // Falls back to exact key when registered, otherwise highest lower tier
     expect(resolveEquippedLayers({ ...makeEmptyGear(), weapon: inst('craft_weapon_light_t5') }).weapon).toBe(
-      'lyr_weapon_bow_t3',
+      pickTieredLayerKey('lyr_weapon_bow', 5, 'lyr_weapon_bow_t1'),
     );
   });
 
@@ -72,7 +72,7 @@ describe('characterLayers', () => {
     expect(resolved.armor).toBe('lyr_armor_plate');
     expect(resolved.pants).toBe('lyr_pants_cloth');
     expect(resolved.hat).toBe('lyr_hat_helm');
-    expect(resolved.offhand).toBe('lyr_shield_round');
+    expect(resolved.offhand).toBe(pickTieredLayerKey('lyr_offhand_light', 4, 'lyr_shield_round'));
     expect(resolved.wings_bg).toBe('lyr_wings_bg');
     expect(resolved.wings_fg).toBe('lyr_wings_fg');
   });
