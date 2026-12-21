@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useGame } from '../store/gameStore';
+import { CharacterPreview } from './CharacterPreview';
 import { BALANCE } from '../data/balance';
 import { AFFIX_DEFS } from '../data/affixes';
 import {
@@ -550,6 +551,26 @@ export function BagPanel() {
             >
               ⚒️ โรงตีเหล็ก
             </button>
+          </div>
+        </div>
+        <div className="mb-1.5 flex items-center gap-2 rounded border border-slate-700/80 bg-blue-950/40 p-2">
+          <CharacterPreview equipped={hero.equipped} size={88} />
+          <div className="min-w-0 flex-1 space-y-1 text-[11px]">
+            <div className="font-bold text-amber-200">
+              Lv.{hero.level} · Job Lv.{hero.jobLevel}
+            </div>
+            <div className="text-[10px] text-slate-300">
+              สวมใส่แล้ว:{' '}
+              <span className="font-bold text-emerald-300">
+                {EQUIP_SLOTS.filter((s) => hero.equipped[s] !== null).length}/{EQUIP_SLOTS.length}
+              </span>{' '}
+              ช่อง
+            </div>
+            <div className="truncate text-[10px] text-slate-400">
+              {hero.equipped.weapon
+                ? `อาวุธ: ${EQUIPMENT[hero.equipped.weapon.itemId]?.name ?? ''}`
+                : 'ยังไม่สวมอาวุธ'}
+            </div>
           </div>
         </div>
         <div className="grid grid-cols-4 gap-1">

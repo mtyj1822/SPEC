@@ -16,6 +16,7 @@ export const LAYER_TEMPLATE = {
     idle:      { frames: [0, 1], frameRate: 2, repeat: -1 },
     hurt:      { frames: [2, 3], frameRate: 6, repeat: 0 },
     dead:      { frames: [5],    frameRate: 1, repeat: 0 },
+    frontIdle: { frames: [6, 7], frameRate: 2, repeat: -1 },
     walk:      { frames: [8, 9, 10, 11, 12, 13, 14, 15], frameRate: 10, repeat: -1 },
     slash:     { frames: [16, 17, 18, 19, 20, 21], frameRate: 14, repeat: 0 },
     shoot:     { frames: [24, 25, 26, 27], frameRate: 10, repeat: 0 },

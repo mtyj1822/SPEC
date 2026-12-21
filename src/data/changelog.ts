@@ -6,9 +6,24 @@ export interface ReleaseNote {
   checkItems: string[];
 }
 
-export const APP_VERSION = '0.1.15';
+export const APP_VERSION = '0.1.16';
 
 export const RELEASE_NOTES: ReleaseNote[] = [
+  {
+    version: '0.1.16',
+    date: '2026-12-21',
+    title: 'เพิ่มเฟรมหันหน้าตรง (frontIdle) และกล่องแสดงตัวละครในหน้าสวมใส่',
+    changes: [
+      'เพิ่มเฟรม 6 และ 7 (Row 0, Col 6–7) เป็นท่ายืนหันหน้าตรงจาก LPC ในไฟล์เลเยอร์ทั้ง 14 ไฟล์ (public/assets/layers/*.png) โดยไม่ต้องขยายขนาดภาพ',
+      'อัปเดต docs/CHARACTER_LAYER_SPEC.md และเพิ่มแอนิเมชัน frontIdle ใน src/data/characterLayers.ts',
+      'เพิ่มคอมโพเนนต์ CharacterPreview.tsx และแสดงตัวละครหันหน้าตรงที่สวมใส่อุปกรณ์จริงแบบซ้อนเลเยอร์ในหน้ากระเป๋า/สวมใส่ (BagPanel)',
+    ],
+    checkItems: [
+      'เปิดแท็บกระเป๋า/อุปกรณ์ ต้องเห็นตัวละครหันหน้าตรงด้านบนช่องสวมใส่พร้อมท่าหายใจเบาๆ',
+      'ลองถอด/สวมใส่ หมวก, ปีก, เกราะ, กางเกง, โล่ และอาวุธ ภาพตัวละครหน้าตรงต้องเปลี่ยนตามทันที',
+      'เช็กป้ายเวอร์ชันในหน้า System → About ว่าเป็น v0.1.16',
+    ],
+  },
   {
     version: '0.1.15',
     date: '2026-12-20',
