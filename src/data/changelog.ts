@@ -6,9 +6,23 @@ export interface ReleaseNote {
   checkItems: string[];
 }
 
-export const APP_VERSION = '0.1.16';
+export const APP_VERSION = '0.1.17';
 
 export const RELEASE_NOTES: ReleaseNote[] = [
+  {
+    version: '0.1.17',
+    date: '2026-12-21',
+    title: 'เพิ่มแท็บแปลงสไปรต์ (512×256) ใน Admin + ธนูอัคนีวาต/อัศนิวาต',
+    changes: [
+      'เพิ่มแท็บ "แปลงสไปรต์ (512×256)" ใน admin.html (src/admin/SpriteToolTab.tsx) รองรับลากวางรูปจาก AI, ย่อขนาดแบบพิกเซลคมชัด, ลบพื้นหลังขาว, พรีวิวทับตัวละครจริง 6 ท่า, ดาวน์โหลด PNG และบันทึกลง public/assets/layers/ โดยตรงผ่าน start-admin.bat',
+      'เพิ่ม endpoint /__admin/save-layer ใน admin-disk-plugin.mjs (ทำงานเฉพาะตอนรัน Vite Dev Server บนเครื่อง)',
+      'ย่อและจัดเก็บไฟล์ธนูอัคนีวาต (weapon_bow_fire.png) และธนูอัศนิวาต (weapon_bow_lightning.png) ขนาด 512×256 ไว้ใน public/assets/layers/',
+    ],
+    checkItems: [
+      'เปิด start-admin.bat → แท็บ "แปลงสไปรต์ (512×256)" ลองลากรูป 1024×512 มาแปลง พรีวิวทับตัวละคร และบันทึกเข้าโฟลเดอร์เกม',
+      'เช็กป้ายเวอร์ชันในหน้า System → About ว่าเป็น v0.1.17',
+    ],
+  },
   {
     version: '0.1.16',
     date: '2026-12-21',

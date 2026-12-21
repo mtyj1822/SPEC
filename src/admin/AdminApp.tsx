@@ -4,8 +4,9 @@ import { MapsTab } from './MapsTab';
 import { MonstersTab } from './MonstersTab';
 import { ItemsTab } from './ItemsTab';
 import { ConfigTab } from './ConfigTab';
+import { SpriteToolTab } from './SpriteToolTab';
 
-type AdminTab = 'maps' | 'monsters' | 'items' | 'config';
+type AdminTab = 'maps' | 'monsters' | 'items' | 'sprites' | 'config';
 
 export function AdminApp() {
   const [tab, setTab] = useState<AdminTab>('maps');
@@ -42,6 +43,7 @@ export function AdminApp() {
               ['maps', '🗺️ จัดการ Map'],
               ['monsters', '👾 จัดการ Monster & Drop'],
               ['items', '⚔️ จัดการ Item'],
+              ['sprites', '🎨 แปลงสไปรต์ (512×256)'],
               ['config', '⚙️ Config & Export/Import'],
             ] as [AdminTab, string][]).map(([id, label]) => (
               <button
@@ -69,6 +71,7 @@ export function AdminApp() {
         {tab === 'maps' && <MapsTab onNotify={notify} />}
         {tab === 'monsters' && <MonstersTab onNotify={notify} />}
         {tab === 'items' && <ItemsTab onNotify={notify} />}
+        {tab === 'sprites' && <SpriteToolTab onNotify={notify} />}
         {tab === 'config' && <ConfigTab onNotify={notify} />}
       </main>
     </div>
