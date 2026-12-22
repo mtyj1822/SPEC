@@ -6,9 +6,35 @@ export interface ReleaseNote {
   checkItems: string[];
 }
 
-export const APP_VERSION = '0.1.23';
+export const APP_VERSION = '0.1.25';
 
 export const RELEASE_NOTES: ReleaseNote[] = [
+  {
+    version: '0.1.25',
+    date: '2026-12-22',
+    title: 'ปรับสีแถบ HeroHeader ให้เข้าธีม Warm Fantasy และอัปเดตเอกสาร .md ให้ตรงโค้ด',
+    changes: [
+      'ปรับโทนสีพื้นหลัง กรอบ และป้ายเลเวลใน src/components/HeroHeader.tsx จากน้ำเงินเข้มให้เข้าชุดกับธีมไม้และกระดาษเก่า (Warm Fantasy)',
+      'อัปเดตเอกสาร SPEC.md, docs/GDD.md, docs/ROADMAP.md และ docs/CHARACTER_LAYER_SPEC.md ให้ตรงกับโค้ดจริงและใช้ชื่อสกุลเงิน Zold ทั้งหมด',
+      'ระบุคำอธิบายกติกา Save Point ของ Refine ใน docs/GDD.md ให้ชัดเจน (อยู่จุด Save Point เช่น +3 ตีขึ้น +4 จะไม่ลดลงเหลือ +2)',
+    ],
+    checkItems: [
+      'เปิดหน้าเกมตรวจดูแถบด้านบนสุด (HeroHeader) ว่าโทนสีไม้-ทองเข้าชุดกับแผงด้านล่างและตัวหนังสืออ่านชัด',
+      'เช็กป้ายเวอร์ชันในหน้า System → About ว่าเป็น v0.1.25',
+    ],
+  },
+  {
+    version: '0.1.24',
+    date: '2026-12-22',
+    title: 'ลบรายการไฟล์เกิน weapon_bow_t4_png.png ออกจาก layerManifest.json',
+    changes: [
+      'ลบรายการ lyr_weapon_bow_t4_png ออกจาก src/data/layerManifest.json ให้ตรงกับไฟล์ที่มีจริงใน public/assets/layers/ ป้องกัน 404 ตอนโหลดทรัพยากร',
+    ],
+    checkItems: [
+      'เปิดหน้าเกมและตรวจ Console ว่าไม่มี error 404 สำหรับ weapon_bow_t4_png.png',
+      'เช็กป้ายเวอร์ชันในหน้า System → About ว่าเป็น v0.1.24',
+    ],
+  },
   {
     version: '0.1.23',
     date: '2026-12-21',

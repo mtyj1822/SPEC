@@ -87,5 +87,6 @@ Phaser จะตัดแผ่นภาพเป็นเฟรม `0` ถึ�
 ชุดภาพตัวอย่างใน `public/assets/layers/` นำมาจาก **Universal LPC Spritesheet Character Generator** (`https://github.com/LiberatedPixelCup/Universal-LPC-Spritesheet-Character-Generator`)  
 - สัญญาอนุญาตหลัก: **CC-BY-SA 3.0 / OGA-BY 3.0 / GPL 3.0** (โปรดตรวจสอบเครดิตผู้วาดแต่ละชิ้นใน `CREDITS.csv` ของ repo ต้นทางก่อนเผยแพร่เชิงพาณิชย์ และแสดงเครดิตผู้วาดในเมนู About/Credits ของเกม)
 
-### รายการไฟล์ตัวอย่างที่มีอยู่ใน `public/assets/layers/` (16 ไฟล์)
-`body.png`, `hair.png`, `boots.png`, `pants_cloth.png`, `pants_plate.png`, `armor_leather.png`, `armor_plate.png`, `hat_helm.png`, `wings_bg.png`, `wings_fg.png`, `shield_round.png`, `weapon_sword.png`, `weapon_bow_t1.png`, `weapon_bow_t2.png`, `weapon_bow_t3.png`, `weapon_staff.png`
+### รายการไฟล์ที่มีอยู่ใน `public/assets/layers/` (25 ไฟล์)
+- **ไฟล์พื้นฐานและชุดเริ่มต้น (13 ไฟล์):** `body.png`, `hair.png`, `boots.png`, `pants_cloth.png`, `pants_plate.png`, `armor_leather.png`, `armor_plate.png`, `hat_helm.png`, `wings_bg.png`, `wings_fg.png`, `shield_round.png`, `weapon_sword.png`, `weapon_staff.png`
+- **ไฟล์ตาม Tier ที่ลงทะเบียนใน `src/data/layerManifest.json` (12 ไฟล์):** `offhand_light_t1.png`, `offhand_light_t2.png`, `weapon_bow_t1.png`, `weapon_bow_t2.png`, `weapon_bow_t3.png`, `weapon_bow_t4.png`, `weapon_bow_t5.png`, `weapon_bow_t6.png`, `weapon_bow_t7.png`, `weapon_bow_t8.png`, `weapon_bow_t9.png`, `weapon_bow_t10.png`
